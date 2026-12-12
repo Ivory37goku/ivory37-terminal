@@ -49,7 +49,7 @@ public class Launcher extends Activity {
         box.setBackgroundColor(0xff090d18);
         box.setPadding(dp(14),dp(16),dp(14),dp(8));
         TextView title=new TextView(this);
-        title.setText("Termux 工V龱尺ㄚ㇌7   ·   1.10");
+        title.setText("Termux 工V龱尺ㄚ㇌7   ·   1.11");
         title.setTextSize(19);
         title.setTextColor(0xff5dffdb);
         LinearLayout banner=new LinearLayout(this);

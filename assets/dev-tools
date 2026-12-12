@@ -6,11 +6,11 @@ missing=()
 exec 8>/tmp/ivory-tools.lock
 flock -n 8 || { echo 'Ya hay una preparación en curso.'; exit 2; }
 # dpkg owns its locks. Wait only when it explicitly reports lock contention.
-configure_pending() {
+run_dpkg() {
     local output rc deadline=$((SECONDS+600))
     output=$(mktemp /tmp/ivory-dpkg.XXXXXXXX)
     while :; do
-        if dpkg --force-confold --configure -a </dev/null 2>&1 | tee "$output"; then
+        if dpkg --force-confold "$@" </dev/null 2>&1 | tee "$output"; then
             rm -- "$output"
             return 0
         else
@@ -36,7 +36,25 @@ refresh() {
 }
 echo 'Comprobando configuraciones pendientes de Ubuntu…'
 refreshed=0
-if configure_pending; then
+# APT install may try to configure a reinstreq package before unpacking it.
+snapshot=$(dpkg-query -W -f='${db:Status-Abbrev}\t${binary:Package}\t${Version}\n')
+damaged=()
+while IFS=$'\t' read -r state name version; do
+    [[ ${state:2:1} == R ]] || continue
+    [[ $name =~ ^[a-z0-9][a-z0-9+.-]*(:[a-z0-9-]+)?$ && -n $version ]] || exit 1
+    damaged+=("$name=$version")
+done <<< "$snapshot"
+if (( ${#damaged[@]} )); then
+    echo "Reinstalando paquetes dañados: ${damaged[*]}"
+    (
+        dir=$(mktemp -d /tmp/ivory-repair.XXXXXXXX)
+        trap 'rm -f -- "$dir"/*.deb; rmdir "$dir"' EXIT
+        cd "$dir"
+        apt-get -o Acquire::Retries=2 download "${damaged[@]}" </dev/null
+        run_dpkg --unpack ./*.deb
+    )
+fi
+if run_dpkg --configure -a; then
     echo 'Configuración de dpkg completada.'
 else
     code=$?
@@ -45,7 +63,7 @@ else
     refresh
     refreshed=1
     apt-get "${apt_options[@]}" --fix-broken install </dev/null
-    configure_pending
+    run_dpkg --configure -a
 fi
 for package in "${packages[@]}"; do
     status=$(dpkg-query -W -f='${db:Status-Status}' "$package" 2>/dev/null || true)

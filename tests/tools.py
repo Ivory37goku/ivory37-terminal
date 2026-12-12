@@ -27,11 +27,22 @@ exit 0
 ''')
     mock('sleep','exit 0')
     mock('dpkg-query', '''
+if [[ $2 == *Status-Abbrev* ]]; then
+    if [[ $FAIL == repair || $FAIL == offline ]]; then
+        printf 'iUR\tnode-negotiator\t0.6.3\nii \tgit\t1.0\n'
+    fi
+    exit 0
+fi
 if [[ $3 == npm && ! -f $D/installed ]]; then exit 1; fi
 echo installed
 ''')
     mock('apt-get', '''
 echo "$*" >> "$D/calls"
+if [[ $* == *download* ]]; then
+    if [[ $FAIL == offline ]]; then exit 100; fi
+    touch node-negotiator.deb
+    exit 0
+fi
 if [[ $* == *update* ]]; then exit 0; fi
 if [[ $FAIL == yes ]]; then exit 100; fi
 if [[ $* == *--fix-broken* ]]; then touch "$D/fixed"; fi
@@ -57,4 +68,11 @@ touch "$D/installed"
     assert run('broken').returncode==0 and (root/'fixed').exists()
     assert '--no-remove' in (root/'calls').read_text().splitlines()[-1]
     assert (root/'dpkg-events').read_text().startswith('--force-confold --configure -a')
+    events=root/'dpkg-events'
+    events.write_text('')
+    assert run('offline').returncode==100 and not events.read_text()
+    assert run('repair').returncode==0
+    assert (root/'calls').read_text().splitlines()[-1].endswith(' download node-negotiator=0.6.3')
+    assert events.read_text().splitlines()[:2]==[
+        '--force-confold --unpack ./node-negotiator.deb','--force-confold --configure -a']
 print('Plan de instalación y reintento verificados')
