@@ -2,13 +2,14 @@
 set -euo pipefail
 python3 tests/locks.py
 python3 tests/tools.py
-apk=Ivory37-Solo-1.11.apk
-for script in build.sh native.sh runtime/*.sh assets/ubuntu assets/dev-tools assets/reparar-ubuntu ivory-dpkg; do
+bash tests/scripts.sh
+apk=Ivory37-Solo-1.12.apk
+for script in build.sh native.sh runtime/*.sh assets/scripts.sh assets/ubuntu assets/dev-tools assets/reparar-ubuntu ivory-dpkg; do
     bash -n "$script"
 done
 "$BT/apksigner" verify "$apk"
 "$BT/aapt" dump badging "$apk" >out/badging.txt
-grep -F "package: name='com.ivry37' versionCode='12' versionName='1.11'" out/badging.txt
+grep -F "package: name='com.ivry37' versionCode='13' versionName='1.12'" out/badging.txt
 grep -F "native-code: 'arm64-v8a'" out/badging.txt
 python3 - "$apk" <<'PY'
 from zipfile import ZipFile
@@ -17,7 +18,7 @@ import sys
 with ZipFile(sys.argv[1]) as apk:
     assert apk.testzip() is None
     assert not any(n.endswith(('.jks','.keystore','.pem')) for n in apk.namelist())
-    for name in ('ubuntu','dev-tools','ivory-proot','ivory-loader','ivory-resolve','index.html','noble.tar.xz','bootstrap.zip'):
+    for name in ('ubuntu','scripts.sh','dev-tools','ivory-proot','ivory-loader','ivory-resolve','index.html','noble.tar.xz','bootstrap.zip'):
         path = 'assets/' + name
         assert apk.read(path) == Path(path).read_bytes(), path
     assert apk.read('lib/arm64-v8a/libpty.so')[:4] == b'\x7fELF'

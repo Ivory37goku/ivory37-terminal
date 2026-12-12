@@ -86,7 +86,7 @@ final class Bootstrap {
     static synchronized void offline(File base, android.content.res.AssetManager assets) throws Exception {
         File dir=new File(base,"ivory"), usr=new File(base,"usr");
         dir.mkdirs();
-        File marker=new File(dir,"version-111");
+        File marker=new File(dir,"version-112");
         if(!marker.exists() || !new File(dir,"dev-tools").isFile() || !new File(dir,"resolve").canExecute() || !new File(dir,"proot").canExecute() || !new File(dir,"loader").canExecute()
                 || !new File(usr,"bin/ubuntu").canExecute()){
             update(dir,assets,"dev-tools","dev-tools",0600);
@@ -94,6 +94,8 @@ final class Bootstrap {
             update(dir,assets,"ivory-loader","loader",0700);
             update(dir,assets,"ivory-resolve","resolve",0700);
             update(usr,assets,"ubuntu","bin/ubuntu",0700);
+            new File(usr,"etc/profile.d").mkdirs();
+            update(usr,assets,"scripts.sh","etc/profile.d/ivory-scripts.sh",0600);
             update(usr,assets,"reparar-ubuntu","bin/reparar-ubuntu",0700);
             File rc=new File(base,"home/.bashrc");
             if(rc.isFile() && rc.length()<1048576 && !Files.isSymbolicLink(rc.toPath())){

@@ -37,8 +37,57 @@ public class Launcher extends Activity {
     }
     protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
+        if(request==82){
+            if(folderReady())folderResult();
+            else append("Sin acceso a QPython. Se conserva la carpeta privada.\n");
+            return;
+        }
         if(request!=37)return;
         if(result!=RESULT_OK)append((data==null?"La terminal se interrumpió.":data.getStringExtra("error"))+"\n");
+    }
+    private static final String SCRIPTS="/storage/emulated/0/Download/QPython/scripts3";
+    private boolean folderReady(){
+        File folder=new File(SCRIPTS);
+        try{
+            return (folder.isDirectory() || folder.mkdirs()) && folder.canRead() &&
+                folder.canWrite() && folder.canExecute();
+        }catch(SecurityException ex){return false;}
+    }
+    private void guide(){
+        new android.app.AlertDialog.Builder(this)
+            .setTitle("Primeros pasos · Python")
+            .setMessage("1. Pulsa Preparar carpeta y permite el acceso a archivos. Android puede dar acceso al almacenamiento compartido completo. Es opcional.\n\n"+
+                "2. Guarda tus archivos .py en\n"+SCRIPTS+"\n\n"+
+                "3. Con internet, pulsa Instalar herramientas que faltan. Mantén la app abierta hasta ver Herramientas verificadas. Si ya las tienes, abre la terminal completa.\n\n"+
+                "4. Escribe python nombre.py y pulsa ↵. Sustituye nombre.py por tu archivo. Usa ls para ver la lista.\n\nEjecuta solo scripts de confianza.")
+            .setPositiveButton("Preparar carpeta",(d,w)->{
+                if(folderReady()){folderResult();return;}
+                if(checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)!=0)
+                    requestPermissions(new String[]{android.Manifest.permission.WRITE_EXTERNAL_STORAGE},81);
+                else folderResult();
+            })
+            .setNegativeButton("Ahora no",null).show();
+    }
+    public void onRequestPermissionsResult(int code,String[] permissions,int[] results){
+        super.onRequestPermissionsResult(code,permissions,results);
+        if(code==81)folderResult();
+    }
+    private void folderResult(){
+        if(folderReady()){
+            append("Carpeta lista · "+SCRIPTS+"\n");
+            append("Abre la terminal completa para empezar en esa carpeta.\n");
+            return;
+        }
+        boolean all=android.os.Build.VERSION.SDK_INT>=30 && !android.os.Environment.isExternalStorageManager();
+        new android.app.AlertDialog.Builder(this).setTitle("Falta acceso a QPython")
+            .setMessage(all?"Puedes activar Acceso a todos los archivos para esta app. Es un permiso amplio. Si prefieres omitirlo, la terminal seguirá en su carpeta privada.":
+                "Comprueba los permisos de archivos y que la ruta sea una carpeta. Después vuelve a Guía y carpeta.")
+            .setNegativeButton("Omitir",null).setPositiveButton("Ajustes",(d,w)->{
+                try{
+                    startActivityForResult(new Intent(all?android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION:
+                        android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,android.net.Uri.parse("package:"+getPackageName())),82);
+                }catch(Exception e){append("Abre los permisos de la app desde Ajustes de Android.\n");}
+            }).show();
     }
     public void onCreate(Bundle b){
         super.onCreate(b);
@@ -49,7 +98,7 @@ public class Launcher extends Activity {
         box.setBackgroundColor(0xff090d18);
         box.setPadding(dp(14),dp(16),dp(14),dp(8));
         TextView title=new TextView(this);
-        title.setText("Termux 工V龱尺ㄚ㇌7   ·   1.11");
+        title.setText("Termux 工V龱尺ㄚ㇌7   ·   1.12");
         title.setTextSize(19);
         title.setTextColor(0xff5dffdb);
         LinearLayout banner=new LinearLayout(this);
@@ -99,6 +148,11 @@ public class Launcher extends Activity {
         setup.setEnabled(false);
         setup.setOnClickListener(v->openTerminal(true));
         box.addView(setup);
+        Button help=new Button(this);
+        help.setText("Guía y carpeta");
+        help.setAllCaps(false);
+        help.setOnClickListener(v->guide());
+        box.addView(help);
         TextView info=new TextView(this);
         info.setText("Git, Python, pip, Node.js, npm, curl, wget, nano y compiladores. Puede consumir datos móviles y espacio.");
         info.setTextSize(12);
@@ -152,6 +206,10 @@ public class Launcher extends Activity {
         input.addView(enter,dp(58),dp(52));
         box.addView(input);
         setContentView(box);
+        if(!getPreferences(0).getBoolean("scriptsGuide",false)){
+            guide();
+            getPreferences(0).edit().putBoolean("scriptsGuide",true).apply();
+        }
         append("Preparando Bash…\n");
         new Thread(()->{
             try{
@@ -190,6 +248,7 @@ public class Launcher extends Activity {
                     if(bash){
                         String p=prefix.getAbsolutePath();
                         pb.environment().put("PREFIX",p);
+                        pb.environment().put("BASH_ENV",p+"/etc/profile.d/ivory-scripts.sh");
                         pb.environment().put("TMPDIR",p+"/tmp");
                         pb.environment().put("PATH",p+"/bin:/system/bin");
                         pb.environment().put("SHELL",exe);

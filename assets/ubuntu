@@ -30,9 +30,20 @@ install_root(){
     rm -f -- "$archive"
     echo 'Imagen preparada.'
 }
+scripts=/storage/emulated/0/Download/QPython/scripts3
+work=/root
+mounts=()
+use_scripts(){
+    if [[ -d $scripts && -r $scripts && -x $scripts ]]; then
+        mkdir -p "$root$scripts"
+        mounts=("--bind=$scripts:$scripts")
+        work=$scripts
+        case "$PWD/" in "$scripts/"*) work=$PWD;; esac
+    fi
+}
 boot(){
     unset LD_PRELOAD LD_LIBRARY_PATH
-    exec "$base/proot" --kill-on-exit --link2symlink --sysvipc -L --rootfs="$root" --root-id --cwd=/root \
+    exec "$base/proot" --kill-on-exit --link2symlink --sysvipc -L --rootfs="$root" --root-id --cwd="$work" "${mounts[@]}" \
       --bind=/dev --bind=/proc --bind=/sys --bind=/proc/self/fd:/dev/fd \
       --bind="$base/hosts:/etc/hosts" --bind="$root/run/ivory-shm:/dev/shm" --bind="$base/resolv.conf:/etc/resolv.conf" \
       /usr/bin/env -i HOME=/root USER=root LOGNAME=root SHELL=/bin/bash TERM="${TERM:-xterm-256color}" \
@@ -68,6 +79,19 @@ if [[ ${1:-} == --tools ]]; then
     tool_state running
     trap 'tool_state error' EXIT
 fi
+if [[ ${1:-} == --python ]]; then
+    shift
+    if [[ ! -x "$root/usr/bin/python3" ]]; then
+        echo 'Pulsa Instalar herramientas que faltan para preparar Python.' >&2
+        exit 127
+    fi
+    use_scripts
+    if [[ $work == /root ]]; then
+        echo 'Sin acceso a QPython. Abre Guía y carpeta en la pantalla inicial.' >&2
+        exit 1
+    fi
+    boot /usr/bin/python3 "$@"
+fi
 touch "$log"
 chmod 600 "$log"
 (prepare) 2>&1 | tee "$log"
@@ -89,6 +113,11 @@ case "${1:-}" in
     # Ubuntu checks supplementary Android GIDs for a sudo hint, even for guest root.
     if [[ ! -e "$root/root/.hushlogin" && ! -L "$root/root/.hushlogin" ]]; then
         (set -C; : > "$root/root/.hushlogin")
+    fi
+    use_scripts
+    if [[ ! -e "$root/usr/local/bin/python" && ! -L "$root/usr/local/bin/python" ]]; then
+        mkdir -p "$root/usr/local/bin"
+        ln -s ../../bin/python3 "$root/usr/local/bin/python"
     fi
     echo 'Para volver a la terminal escribe exit.'
     printf '\033]2;ivory-ubuntu\007'
