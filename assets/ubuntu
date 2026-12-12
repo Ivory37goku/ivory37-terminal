@@ -31,18 +31,14 @@ install_root(){
     echo 'Imagen preparada.'
 }
 scripts=/storage/emulated/0/Download/QPython/scripts3
-default_scripts=$scripts
-source "$base/script-dir"
 work=/root
 mounts=()
 use_scripts(){
     if [[ -d $scripts && -r $scripts && -x $scripts ]]; then
-        local target=$scripts
-        if [[ $scripts != "$default_scripts" ]]; then target=/mnt/ivory; fi
-        mkdir -p "$root$target"
-        mounts=("--bind=$scripts:$target")
-        work=$target
-        case "$PWD/" in "$scripts/"*) work="$target${PWD#"$scripts"}";; esac
+        mkdir -p "$root$scripts"
+        mounts=("--bind=$scripts:$scripts")
+        work=$scripts
+        case "$PWD/" in "$scripts/"*) work=$PWD;; esac
     fi
 }
 boot(){
@@ -123,9 +119,11 @@ case "${1:-}" in
         mkdir -p "$root/usr/local/bin"
         ln -s ../../bin/python3 "$root/usr/local/bin/python"
     fi
-    if [[ -n $selected ]]; then
+    selected=
+    if [[ -f $base/selected-name ]]; then IFS= read -r selected < "$base/selected-name" || selected=; fi
+    if [[ $selected == *.py && $selected != */* ]]; then
         if [[ $work == /root ]]; then
-            echo 'La carpeta elegida ya no está disponible. Vuelve a Guía y carpeta.'
+            echo 'La carpeta QPython ya no está disponible. Vuelve a Guía y carpeta.'
             exit 1
         fi
         if (boot /usr/bin/python3 -I -S -c 'import sys; open(sys.argv[1],"rb").read(1)' "./${selected##*/}"); then

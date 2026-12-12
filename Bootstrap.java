@@ -86,11 +86,10 @@ final class Bootstrap {
     static synchronized void offline(File base, android.content.res.AssetManager assets) throws Exception {
         File dir=new File(base,"ivory"), usr=new File(base,"usr");
         dir.mkdirs();
-        File marker=new File(dir,"version-115");
+        File marker=new File(dir,"version-116");
         if(!marker.exists() || !new File(dir,"dev-tools").isFile() || !new File(dir,"resolve").canExecute() || !new File(dir,"proot").canExecute() || !new File(dir,"loader").canExecute()
                 || !new File(usr,"bin/ubuntu").canExecute()){
             update(dir,assets,"dev-tools","dev-tools",0600);
-            update(dir,assets,"script-dir","script-dir",0600);
             update(dir,assets,"ivory-proot","proot",0700);
             update(dir,assets,"ivory-loader","loader",0700);
             update(dir,assets,"ivory-resolve","resolve",0700);

@@ -9,15 +9,14 @@ public class FolderTest {
         assert !ScriptFolder.validName("../script.py");
         assert !ScriptFolder.validName("-c.py");
         assert ScriptFolder.validName("mi script.py");
-        Path nested=Files.createDirectory(dir.resolve("scripts3"));
-        Files.createFile(nested.resolve("Pipwolf.py"));
-        assert ScriptFolder.preferred(dir.toFile()).equals(nested.toFile());
-        Path script=dir.resolve("Pipwolf.py");
-        Files.write(script,new byte[]{42});
+        Path script=ScriptFolder.importFile(dir.toFile(),"Pipwolf.py",new java.io.ByteArrayInputStream(new byte[]{42})).toPath();
+        try{
+            ScriptFolder.importFile(dir.toFile(),"Pipwolf.py",new java.io.ByteArrayInputStream(new byte[]{0}));
+            throw new AssertionError("Se sobrescribió un archivo");
+        }catch(FileAlreadyExistsException expected){}
         assert ScriptFolder.check(dir.toFile());
         assert !ScriptFolder.check(script.toFile());
-        assert dir.toFile().list().length==2;
-        assert ScriptFolder.preferred(dir.toFile()).equals(dir.toFile());
+        assert dir.toFile().list().length==1;
         assert Files.readAllBytes(script)[0]==42;
         if(!"root".equals(System.getProperty("user.name"))){
             assert dir.toFile().setWritable(false,false);

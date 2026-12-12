@@ -114,11 +114,11 @@ public class Launcher extends Activity {
         super.onRequestPermissionsResult(code,permissions,results);
         if(code==81)verifyAccess();
     }
-    private File selection(){return new File(getFilesDir(),"ivory/selected-script");}
+    private File selection(){return new File(getFilesDir(),"ivory/selected-name");}
     private File selected(){
         try{
             String path=new String(java.nio.file.Files.readAllBytes(selection().toPath()),StandardCharsets.UTF_8).trim();
-            if(!path.isEmpty())return new File(path);
+            if(!path.isEmpty())return ScriptFolder.validName(path)?new File(SCRIPTS,path):null;
         }catch(IOException ignored){}
         return null;
     }
@@ -136,27 +136,17 @@ public class Launcher extends Activity {
                     if(c!=null && c.moveToFirst())name=c.getString(0);
                 }
                 if(!ScriptFolder.validName(name))throw new IOException("Selecciona un archivo .py con nombre válido.");
-                File direct=null;
-                if("com.android.externalstorage.documents".equals(uri.getAuthority()) &&
-                   android.provider.DocumentsContract.isDocumentUri(this,uri)){
-                    String id=android.provider.DocumentsContract.getDocumentId(uri);
-                    if(id.startsWith("primary:")){
-                        File f=new File("/storage/emulated/0",id.substring(8)).getCanonicalFile();
-                        if(f.getPath().startsWith("/storage/emulated/0/") && f.getName().equals(name) &&
-                           !f.getPath().matches("(?s).*[:\\p{Cntrl}].*") && f.isFile() && f.canRead())direct=f;
-                    }
-                }
-                final File file=direct;
+                final File local=new File(SCRIPTS,name);
+                final boolean exists=local.isFile();
                 final String label=name;
                 runOnUiThread(()->{
                     if(closed || isFinishing())return;
                     if(dialog!=null)dialog.dismiss();
                     dialog=new android.app.AlertDialog.Builder(this).setTitle(label)
-                        .setMessage(file!=null?"Bash y Ubuntu abrirán esta carpeta con sus archivos auxiliares.\n\n"+file.getParent():
-                            "Android permite importar una copia privada de este archivo. Si el script necesita otros archivos, elige el original desde Almacenamiento interno para usar su carpeta completa.")
+                        .setMessage(exists?"Ya existe este nombre en QPython. Se usará el archivo local sin sustituirlo.\n\n"+local:
+                            "Se copiará solo este archivo a la carpeta fija. El original se conservará.\n\n"+SCRIPTS)
                         .setNegativeButton("Cancelar",null)
-                        .setNeutralButton(file==null?null:"Copiar",(d,w)->saveScript(null,label,uri))
-                        .setPositiveButton(file!=null?"Usar carpeta":"Importar",(d,w)->saveScript(file,label,uri)).show();
+                        .setPositiveButton(exists?"Usar local":"Copiar",(d,w)->saveScript(exists?local:null,label,uri)).show();
                 });
             }catch(Exception e){selectionError(e);}
         }).start();
@@ -169,16 +159,14 @@ public class Launcher extends Activity {
             try{
                 File chosen=file;
                 if(chosen==null){
-                    File dir=java.nio.file.Files.createTempDirectory(selection().getParentFile().toPath(),"import-").toFile();
-                    chosen=new File(dir,name);
                     try(InputStream in=getContentResolver().openInputStream(uri)){
                         if(in==null)throw new IOException("No se pudo leer el archivo.");
-                        java.nio.file.Files.copy(in,chosen.toPath());
+                        chosen=ScriptFolder.importFile(new File(SCRIPTS),name,in);
                     }
                 }
                 try(InputStream in=new FileInputStream(chosen)){in.read();}
                 File tmp=File.createTempFile("selection-", ".tmp",selection().getParentFile());
-                java.nio.file.Files.write(tmp.toPath(),(chosen.getAbsolutePath()+"\n").getBytes(StandardCharsets.UTF_8));
+                java.nio.file.Files.write(tmp.toPath(),(chosen.getName()+"\n").getBytes(StandardCharsets.UTF_8));
                 android.system.Os.rename(tmp.getPath(),selection().getPath());
                 runOnUiThread(()->{if(!closed && !isFinishing())guide();});
             }catch(Exception e){selectionError(e);}
@@ -186,11 +174,11 @@ public class Launcher extends Activity {
     }
     private void guide(){
         if(!ready(this)){verifyAccess();return;}
-        getPreferences(0).edit().putBoolean("guide115",true).apply();
+        getPreferences(0).edit().putBoolean("guide116",true).apply();
         showSteps=false;
         if(dialog!=null)dialog.dismiss();
         File file=selected();
-        File dir=file==null?ScriptFolder.preferred(new File(SCRIPTS)):file.getParentFile();
+        File dir=new File(SCRIPTS);
         String[] files=dir.list((parent,name)->ScriptFolder.validName(name) && new File(parent,name).isFile());
         String info=file==null?"":file.canRead()?"Seleccionado · "+file.getName()+"\n":"El archivo seleccionado ya no está disponible.\n";
         if(files==null || files.length==0)info+="No se ven scripts aquí. Pulsa Elegir .py para localizar el original.";
@@ -205,7 +193,7 @@ public class Launcher extends Activity {
             .setNegativeButton("Elegir .py",(d,w)->pick());
         if(file!=null){
             Button reset=new Button(this);
-            reset.setText("Volver a QPython");
+            reset.setText("Quitar selección");
             reset.setOnClickListener(v->{if(selection().delete())guide();});
             builder.setView(reset);
         }
@@ -235,7 +223,7 @@ public class Launcher extends Activity {
         branding.setOrientation(LinearLayout.VERTICAL);
         branding.addView(title);
         TextView author=new TextView(this);
-        author.setText("Creador · 工V龱尺ㄚ㇌7  ·  1.15");
+        author.setText("Creador · 工V龱尺ㄚ㇌7  ·  1.16");
         author.setTextSize(12);
         author.setTextColor(0xffa6b1cc);
         author.setPadding(dp(12),0,0,0);
@@ -339,7 +327,7 @@ public class Launcher extends Activity {
         input.addView(enter,dp(58),dp(52));
         box.addView(input);
         setContentView(box);
-        showSteps=!getPreferences(0).getBoolean("guide115",false);
+        showSteps=!getPreferences(0).getBoolean("guide116",false);
     }
     private void prepareConsole(){
         append("Preparando Bash…\n");
