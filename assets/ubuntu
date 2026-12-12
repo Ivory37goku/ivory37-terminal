@@ -56,6 +56,18 @@ prepare(){
     fi
     (boot /bin/bash -ec 'source /etc/os-release; echo "$PRETTY_NAME"; dpkg --print-architecture; apt-get --version | head -1')
 }
+tool_state(){
+    local tmp
+    tmp=$(mktemp "$base/.result.XXXXXXXX")
+    printf '%s %s\n' "$$" "$1" > "$tmp"
+    mv -f "$tmp" "$base/tools-state"
+}
+if [[ ${1:-} == --tools ]]; then
+    exec 7>"$base/tools.lock"
+    flock -n 7 || { echo 'Ya hay una preparación en curso.'; exit 2; }
+    tool_state running
+    trap 'tool_state error' EXIT
+fi
 touch "$log"
 chmod 600 "$log"
 (prepare) 2>&1 | tee "$log"
@@ -65,9 +77,14 @@ case "${1:-}" in
   ''|--tools)
     if [[ ${1:-} == --tools ]]; then
         echo 'Preparando herramientas…'
-        if ! (boot /bin/bash -s < "$base/dev-tools") 2>&1 | tee -a "$log"; then
+        if (boot /bin/bash -s < "$base/dev-tools") 2>&1 | tee -a "$log"; then
+            tool_state ok
+        else
+            tool_state error
             echo 'La preparación no terminó. Consulta las últimas líneas del registro desde Bash.'
         fi
+        trap - EXIT
+        exec 7>&-
     fi
     # Ubuntu checks supplementary Android GIDs for a sudo hint, even for guest root.
     if [[ ! -e "$root/root/.hushlogin" && ! -L "$root/root/.hushlogin" ]]; then

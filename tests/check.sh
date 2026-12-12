@@ -2,13 +2,13 @@
 set -euo pipefail
 python3 tests/locks.py
 python3 tests/tools.py
-apk=Ivory37-Solo-1.9.apk
+apk=Ivory37-Solo-1.10.apk
 for script in build.sh native.sh runtime/*.sh assets/ubuntu assets/dev-tools assets/reparar-ubuntu ivory-dpkg; do
     bash -n "$script"
 done
 "$BT/apksigner" verify "$apk"
 "$BT/aapt" dump badging "$apk" >out/badging.txt
-grep -F "package: name='com.ivry37' versionCode='10' versionName='1.9'" out/badging.txt
+grep -F "package: name='com.ivry37' versionCode='11' versionName='1.10'" out/badging.txt
 grep -F "native-code: 'arm64-v8a'" out/badging.txt
 python3 - "$apk" <<'PY'
 from zipfile import ZipFile

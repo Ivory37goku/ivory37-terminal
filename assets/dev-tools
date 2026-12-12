@@ -5,6 +5,48 @@ packages=(git curl wget nano python3 python3-pip nodejs npm build-essential)
 missing=()
 exec 8>/tmp/ivory-tools.lock
 flock -n 8 || { echo 'Ya hay una preparación en curso.'; exit 2; }
+# dpkg owns its locks. Wait only when it explicitly reports lock contention.
+configure_pending() {
+    local output rc deadline=$((SECONDS+600))
+    output=$(mktemp /tmp/ivory-dpkg.XXXXXXXX)
+    while :; do
+        if dpkg --force-confold --configure -a </dev/null 2>&1 | tee "$output"; then
+            rm -- "$output"
+            return 0
+        else
+            rc=${PIPESTATUS[0]}
+            if ((rc==0)); then rc=2; fi
+        fi
+        if ! grep -Eq 'lock.*(locked|held|another process|Resource temporarily unavailable)' "$output"; then
+            rm -- "$output"
+            return "${rc:-1}"
+        fi
+        if (( SECONDS >= deadline )); then
+            echo 'Otra instalación sigue en curso. Vuelve a intentarlo cuando termine.'
+            rm -- "$output"
+            return 75
+        fi
+        echo 'Esperando a que termine el otro proceso…'
+        sleep 5
+    done
+}
+apt_options=(-o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confold --no-remove --no-install-recommends -y)
+refresh() {
+    apt-get -o Acquire::Retries=2 -o APT::Update::Error-Mode=any update </dev/null
+}
+echo 'Comprobando configuraciones pendientes de Ubuntu…'
+refreshed=0
+if configure_pending; then
+    echo 'Configuración de dpkg completada.'
+else
+    code=$?
+    if ((code!=1)); then exit "$code"; fi
+    echo 'Comprobando si APT puede resolver las dependencias sin eliminar paquetes…'
+    refresh
+    refreshed=1
+    apt-get "${apt_options[@]}" --fix-broken install </dev/null
+    configure_pending
+fi
 for package in "${packages[@]}"; do
     status=$(dpkg-query -W -f='${db:Status-Status}' "$package" 2>/dev/null || true)
     if [[ $status != installed ]]; then missing+=("$package"); fi
@@ -12,8 +54,8 @@ done
 if ((${#missing[@]})); then
     echo "Pendientes: ${missing[*]}"
     echo 'APT puede necesitar descargar dependencias. Si existe otro proceso, se esperará su turno.'
-    apt-get -o Acquire::Retries=2 -o APT::Update::Error-Mode=any update </dev/null
-    apt-get -o DPkg::Lock::Timeout=600 --no-remove --no-install-recommends -y install "${missing[@]}" </dev/null
+    if (( ! refreshed )); then refresh; fi
+    apt-get "${apt_options[@]}" install "${missing[@]}" </dev/null
 else
     echo 'Los nueve paquetes ya están instalados. No se harán descargas.'
 fi
@@ -24,4 +66,10 @@ done
 for exe in git curl wget nano python3 pip3 node npm gcc g++ make; do
     command -v "$exe" >/dev/null || { echo "No se encontró $exe"; exit 1; }
 done
+audit=$(dpkg --audit)
+if [[ -n "$audit" ]]; then
+    printf '%s\n' "$audit"
+    echo 'dpkg aún informa de paquetes pendientes.'
+    exit 1
+fi
 echo 'Herramientas verificadas.'

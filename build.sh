@@ -24,5 +24,5 @@ zipalign -f 4 out/base.apk out/aligned.apk
 if ! test -f private.jks; then
  keytool -genkeypair -keystore private.jks -storepass android -keypass android -alias ivory -keyalg RSA -keysize 3072 -validity 10000 -dname CN=Ivory37
 fi
-apksigner sign --ks private.jks --ks-pass pass:android --out Ivory37-Solo-1.9.apk out/aligned.apk
-apksigner verify --verbose Ivory37-Solo-1.9.apk
+apksigner sign --ks private.jks --ks-pass pass:android --out Ivory37-Solo-1.10.apk out/aligned.apk
+apksigner verify --verbose Ivory37-Solo-1.10.apk

@@ -13,13 +13,27 @@ final class AptMonitor {
     private volatile int pid=0;
     private int idle=0;
     private boolean running;
+    private volatile boolean preparing;
+    private String previous;
+    private String readState(){
+        File state=new File(root.getParentFile(),"tools-state");
+        if(!Files.isRegularFile(state.toPath(),LinkOption.NOFOLLOW_LINKS))return "";
+        try(FileInputStream in=new FileInputStream(state)){
+            byte[] buf=new byte[48];
+            int n=in.read(buf);
+            if(n<=0)return "";
+            String line=new String(buf,0,n,StandardCharsets.US_ASCII).trim();
+            return line.matches("[0-9]+ (running|ok|error)") ? line : "";
+        }catch(IOException ignored){return "";}
+    }
     AptMonitor(Main activity){
         owner=activity;
         root=new File(activity.getFilesDir(),"ivory/noble");
+        previous=readState();
     }
     void start(){worker.scheduleWithFixedDelay(this::poll,0,3,TimeUnit.SECONDS);}
     void stop(){worker.shutdownNow();}
-    boolean busy(){return pid>0;}
+    boolean busy(){return pid>0 || preparing;}
     private String lastAction(){
         try{
             File log=new File(root,"var/log/dpkg.log");
@@ -44,6 +58,18 @@ final class AptMonitor {
     }
     private void poll(){
         try{
+            String state=readState();
+            if(!state.isEmpty() && !state.equals(previous)){
+                previous=state;
+                preparing=state.endsWith(" running");
+                if(!preparing){
+                    running=false;pid=0;idle=0;
+                    boolean ok=state.endsWith(" ok");
+                    owner.aptState(ok?"Herramientas verificadas":"La preparación no terminó",
+                        ok?"Paquetes configurados en Ubuntu":"Revisa el error en la terminal",true,ok?"ok":"error");
+                    return;
+                }
+            }
             int current=0,stage=0;
             boolean uncertain=false;
             for(int i=0;i<STAGES.length;i++){
@@ -54,6 +80,9 @@ final class AptMonitor {
             if(current>0){
                 pid=current;running=true;idle=0;
                 owner.aptState(STAGES[stage]+" en curso · PID "+pid,lastAction(),false);
+            }else if(preparing){
+                pid=0;idle=0;
+                owner.aptState("Preparando herramientas","Verificando la instalación de Ubuntu…",false);
             }else if(running && uncertain){
                 idle=0;
                 owner.aptState("No se pudo consultar APT","Revisa la terminal",false);

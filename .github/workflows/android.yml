@@ -24,4 +24,4 @@ jobs:
       - uses: actions/upload-artifact@v7.0.2
         with:
           name: Ivory37-ARM64
-          path: Ivory37-Solo-1.9.apk
+          path: Ivory37-Solo-1.10.apk

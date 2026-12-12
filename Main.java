@@ -14,9 +14,12 @@ public class Main extends Activity {
     static native int lockOwner(int index);
     private AptMonitor monitor;
     void aptState(String title,String detail,boolean done){
+        aptState(title,detail,done,"neutral");
+    }
+    void aptState(String title,String detail,boolean done,String result){
         runOnUiThread(()->{
             if(stopped||isFinishing())return;
-            show("aptStatus("+org.json.JSONObject.quote(title)+","+org.json.JSONObject.quote(detail)+","+done+")");
+            show("aptStatus("+org.json.JSONObject.quote(title)+","+org.json.JSONObject.quote(detail)+","+done+","+org.json.JSONObject.quote(result)+")");
             if(done){
                 android.app.NotificationManager nm=getSystemService(android.app.NotificationManager.class);
                 if(!nm.areNotificationsEnabled())return;

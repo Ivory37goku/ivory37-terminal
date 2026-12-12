@@ -10,6 +10,22 @@ with tempfile.TemporaryDirectory() as tmp:
         p=root/name
         p.write_text('#!/bin/bash\n'+script)
         p.chmod(0o700)
+    mock('dpkg', '''
+echo "$*" >> "$D/dpkg-events"
+if [[ $1 == --audit ]]; then
+    if [[ $FAIL == audit ]]; then echo 'unfinished'; fi
+    exit 0
+fi
+if [[ $FAIL == busy && ! -e $D/retry ]]; then
+    touch "$D/retry"
+    echo 'dpkg frontend lock was locked by another process'
+    exit 2
+fi
+if [[ $FAIL == broken && ! -e $D/fixed ]]; then exit 1; fi
+if [[ $FAIL == fatal ]]; then exit 2; fi
+exit 0
+''')
+    mock('sleep','exit 0')
     mock('dpkg-query', '''
 if [[ $3 == npm && ! -f $D/installed ]]; then exit 1; fi
 echo installed
@@ -18,6 +34,7 @@ echo installed
 echo "$*" >> "$D/calls"
 if [[ $* == *update* ]]; then exit 0; fi
 if [[ $FAIL == yes ]]; then exit 100; fi
+if [[ $* == *--fix-broken* ]]; then touch "$D/fixed"; fi
 touch "$D/installed"
 ''')
     for exe in 'git curl wget nano python3 pip3 node npm gcc g++ make'.split():
@@ -34,4 +51,10 @@ touch "$D/installed"
     result=run('no')
     assert result.returncode==0 and 'No se harán descargas' in result.stdout
     assert (root/'calls').read_text().splitlines()==calls
+    assert run('fatal').returncode==2
+    assert run('busy').returncode==0 and (root/'retry').exists()
+    assert run('audit').returncode!=0
+    assert run('broken').returncode==0 and (root/'fixed').exists()
+    assert '--no-remove' in (root/'calls').read_text().splitlines()[-1]
+    assert (root/'dpkg-events').read_text().startswith('--force-confold --configure -a')
 print('Plan de instalación y reintento verificados')
