@@ -56,6 +56,7 @@ public class Main extends Activity {
     public void onCreate(Bundle state){
         super.onCreate(state);
         setResult(RESULT_OK);
+        if(!Launcher.ready(this)){finish();return;}
         try {
             System.loadLibrary("pty");
             initTerminal();
@@ -75,6 +76,7 @@ public class Main extends Activity {
     }
     protected void onResume(){
         super.onResume();
+        if(isFinishing() || !Launcher.ready(this)){finish();return;}
         new Thread(()->Bootstrap.network(this)).start();
     }
     void initTerminal(){

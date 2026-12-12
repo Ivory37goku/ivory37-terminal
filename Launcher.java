@@ -31,63 +31,101 @@ public class Launcher extends Activity {
         });
     }
     private void openTerminal(boolean tools){
+        if(!ready(this)){verifyAccess();return;}
         try{
             startActivityForResult(new Intent(this,Main.class).putExtra("tools",tools),37);
         }catch(Exception e){append(e+"\n");basic();}
     }
     protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
-        if(request==82){
-            if(folderReady())folderResult();
-            else append("Sin acceso a QPython. Se conserva la carpeta privada.\n");
-            return;
-        }
         if(request!=37)return;
         if(result!=RESULT_OK)append((data==null?"La terminal se interrumpió.":data.getStringExtra("error"))+"\n");
     }
     private static final String SCRIPTS="/storage/emulated/0/Download/QPython/scripts3";
-    private boolean folderReady(){
-        File folder=new File(SCRIPTS);
-        try{
-            return (folder.isDirectory() || folder.mkdirs()) && folder.canRead() &&
-                folder.canWrite() && folder.canExecute();
-        }catch(SecurityException ex){return false;}
+    private Button setup;
+    private android.app.AlertDialog dialog;
+    private boolean preparing, showSteps;
+    private static final boolean MODERN=android.os.Build.VERSION.SDK_INT>=30;
+    private static boolean granted(Activity a){
+        return MODERN ? android.os.Environment.isExternalStorageManager() :
+            a.checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)==0;
     }
-    private void guide(){
-        new android.app.AlertDialog.Builder(this)
-            .setTitle("Primeros pasos · Python")
-            .setMessage("1. Pulsa Preparar carpeta y permite el acceso a archivos. Android puede dar acceso al almacenamiento compartido completo. Es opcional.\n\n"+
-                "2. Guarda tus archivos .py en\n"+SCRIPTS+"\n\n"+
-                "3. Con internet, pulsa Instalar herramientas que faltan. Mantén la app abierta hasta ver Herramientas verificadas. Si ya las tienes, abre la terminal completa.\n\n"+
-                "4. Escribe python nombre.py y pulsa ↵. Sustituye nombre.py por tu archivo. Usa ls para ver la lista.\n\nEjecuta solo scripts de confianza.")
-            .setPositiveButton("Preparar carpeta",(d,w)->{
-                if(folderReady()){folderResult();return;}
-                if(checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)!=0)
-                    requestPermissions(new String[]{android.Manifest.permission.WRITE_EXTERNAL_STORAGE},81);
-                else folderResult();
-            })
-            .setNegativeButton("Ahora no",null).show();
+    static boolean ready(Activity a){
+        return granted(a) && ScriptFolder.check(new File(SCRIPTS));
+    }
+    protected void onResume(){
+        super.onResume();
+        verifyAccess();
+    }
+    private void verifyAccess(){
+        if(closed || isFinishing())return;
+        if(!ready(this)){
+            showSteps=true;
+            if(dialog!=null)dialog.dismiss();
+            boolean permission=granted(this);
+            String message=permission?
+                "No se puede crear, leer o escribir en esta carpeta. Comprueba el espacio libre y que scripts3 sea una carpeta del perfil principal.\n\n"+SCRIPTS:
+                (MODERN?"Pulsa Abrir ajustes, activa Acceso a todos los archivos para Termux 工V龱尺ㄚ㇌7 y vuelve aquí. Esto permite a la app y a tus scripts leer y modificar archivos de todo el almacenamiento compartido.":
+                "Autoriza el permiso de almacenamiento. Si Android abre los ajustes, entra en Permisos y activa Almacenamiento.")+
+                "\n\nAl volver comprobaremos automáticamente la carpeta\n"+SCRIPTS+"\n\nSolo ejecuta scripts de confianza.";
+            dialog=new android.app.AlertDialog.Builder(this).setCancelable(false)
+                .setTitle(permission?"Comprueba la carpeta":"1 de 2 · Acceso obligatorio")
+                .setMessage(message)
+                .setPositiveButton(permission?"Reintentar":MODERN?"Abrir ajustes":"Autorizar",(d,w)->{
+                    if(permission)verifyAccess();else requestStorage();
+                })
+                .setNegativeButton("Salir",(d,w)->finish()).show();
+            return;
+        }
+        if(dialog!=null && dialog.isShowing() && !showSteps)return;
+        if(dialog!=null)dialog.dismiss();
+        if(!preparing){
+            preparing=true;
+            prepareConsole();
+        }
+        if(showSteps && full.isEnabled())guide();
+    }
+    private void requestStorage(){
+        String key="storageAsked";
+        if(!MODERN && (!getPreferences(0).getBoolean(key,false) ||
+            shouldShowRequestPermissionRationale(android.Manifest.permission.WRITE_EXTERNAL_STORAGE))){
+            getPreferences(0).edit().putBoolean(key,true).apply();
+            requestPermissions(new String[]{android.Manifest.permission.WRITE_EXTERNAL_STORAGE},81);
+            return;
+        }
+        android.net.Uri uri=android.net.Uri.parse("package:"+getPackageName());
+        String details=android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS;
+        Intent[] options=MODERN ? new Intent[]{
+            new Intent(android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,uri),
+            new Intent(android.provider.Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION),
+            new Intent(details,uri)} : new Intent[]{new Intent(details,uri)};
+        for(Intent i:options){
+            try{startActivity(i);return;}
+            catch(android.content.ActivityNotFoundException | SecurityException ignored){}
+        }
+        Toast.makeText(this,"Abre los permisos de la app en Ajustes de Android",Toast.LENGTH_LONG).show();
+        verifyAccess();
     }
     public void onRequestPermissionsResult(int code,String[] permissions,int[] results){
         super.onRequestPermissionsResult(code,permissions,results);
-        if(code==81)folderResult();
+        if(code==81)verifyAccess();
     }
-    private void folderResult(){
-        if(folderReady()){
-            append("Carpeta lista · "+SCRIPTS+"\n");
-            append("Abre la terminal completa para empezar en esa carpeta.\n");
-            return;
-        }
-        boolean all=android.os.Build.VERSION.SDK_INT>=30 && !android.os.Environment.isExternalStorageManager();
-        new android.app.AlertDialog.Builder(this).setTitle("Falta acceso a QPython")
-            .setMessage(all?"Puedes activar Acceso a todos los archivos para esta app. Es un permiso amplio. Si prefieres omitirlo, la terminal seguirá en su carpeta privada.":
-                "Comprueba los permisos de archivos y que la ruta sea una carpeta. Después vuelve a Guía y carpeta.")
-            .setNegativeButton("Omitir",null).setPositiveButton("Ajustes",(d,w)->{
-                try{
-                    startActivityForResult(new Intent(all?android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION:
-                        android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,android.net.Uri.parse("package:"+getPackageName())),82);
-                }catch(Exception e){append("Abre los permisos de la app desde Ajustes de Android.\n");}
-            }).show();
+    private void guide(){
+        if(!ready(this)){verifyAccess();return;}
+        getPreferences(0).edit().putBoolean("guide114",true).apply();
+        showSteps=false;
+        if(dialog!=null)dialog.dismiss();
+        File[] files=new File(SCRIPTS).listFiles(f->f.isFile() && f.getName().endsWith(".py") && f.canRead());
+        String count=files==null?"Comprueba tus archivos.":files.length==0?
+            "No se ven archivos .py directamente aquí. Comprueba en Archivos si hay otra carpeta scripts3 dentro.":
+            "Archivos .py visibles en esta carpeta · "+files.length;
+        android.app.AlertDialog.Builder builder=new android.app.AlertDialog.Builder(this)
+            .setTitle("2 de 2 · Carpeta verificada")
+            .setMessage(SCRIPTS+"\n\n"+count+"\n\nPulsa Instalar para preparar Ubuntu y las herramientas que falten. Requiere internet y espacio libre. Mantén la app abierta hasta ver Herramientas verificadas.\n\nSi ya las tienes, pulsa Terminal. Usa ls y escribe python nombre.py con el nombre exacto de tu archivo.")
+            .setNegativeButton("Cerrar",null);
+        if(setup.isEnabled())builder.setPositiveButton("Instalar",(d,w)->openTerminal(true));
+        if(full.isEnabled())builder.setNeutralButton("Terminal",(d,w)->openTerminal(false));
+        dialog=builder.show();
     }
     public void onCreate(Bundle b){
         super.onCreate(b);
@@ -111,7 +149,7 @@ public class Launcher extends Activity {
         branding.setOrientation(LinearLayout.VERTICAL);
         branding.addView(title);
         TextView author=new TextView(this);
-        author.setText("Creador · 工V龱尺ㄚ㇌7  ·  1.13");
+        author.setText("Creador · 工V龱尺ㄚ㇌7  ·  1.14");
         author.setTextSize(12);
         author.setTextColor(0xffa6b1cc);
         author.setPadding(dp(12),0,0,0);
@@ -151,7 +189,7 @@ public class Launcher extends Activity {
         LinearLayout.LayoutParams openParams=new LinearLayout.LayoutParams(-1,dp(50));
         openParams.setMargins(0,dp(14),0,dp(16));
         box.addView(full,openParams);
-        Button setup=new Button(this);
+        setup=new Button(this);
         setup.setText("Instalar herramientas que faltan");
         setup.setAllCaps(false);
         setup.setEnabled(false);
@@ -215,10 +253,9 @@ public class Launcher extends Activity {
         input.addView(enter,dp(58),dp(52));
         box.addView(input);
         setContentView(box);
-        if(!getPreferences(0).getBoolean("scriptsGuide",false)){
-            guide();
-            getPreferences(0).edit().putBoolean("scriptsGuide",true).apply();
-        }
+        showSteps=!getPreferences(0).getBoolean("guide114",false);
+    }
+    private void prepareConsole(){
         append("Preparando Bash…\n");
         new Thread(()->{
             try{
@@ -234,6 +271,8 @@ public class Launcher extends Activity {
                     if(closed)return;
                     full.setEnabled(true);
                     full.setAlpha(1f);
+                    if(!ready(this)){verifyAccess();return;}
+                    if(showSteps)guide();
                     basic();
                 });
             }catch(Throwable e){append("Instalación: "+e+"\n");basic();}
@@ -283,6 +322,7 @@ public class Launcher extends Activity {
     }
     protected void onDestroy(){
         closed=true;
+        if(dialog!=null)dialog.dismiss();
         notice.close(this);
         if(shell!=null)shell.destroy();
         writes.shutdownNow();
