@@ -31,14 +31,18 @@ install_root(){
     echo 'Imagen preparada.'
 }
 scripts=/storage/emulated/0/Download/QPython/scripts3
+default_scripts=$scripts
+source "$base/script-dir"
 work=/root
 mounts=()
 use_scripts(){
     if [[ -d $scripts && -r $scripts && -x $scripts ]]; then
-        mkdir -p "$root$scripts"
-        mounts=("--bind=$scripts:$scripts")
-        work=$scripts
-        case "$PWD/" in "$scripts/"*) work=$PWD;; esac
+        local target=$scripts
+        if [[ $scripts != "$default_scripts" ]]; then target=/mnt/ivory; fi
+        mkdir -p "$root$target"
+        mounts=("--bind=$scripts:$target")
+        work=$target
+        case "$PWD/" in "$scripts/"*) work="$target${PWD#"$scripts"}";; esac
     fi
 }
 boot(){
@@ -118,6 +122,17 @@ case "${1:-}" in
     if [[ ! -e "$root/usr/local/bin/python" && ! -L "$root/usr/local/bin/python" ]]; then
         mkdir -p "$root/usr/local/bin"
         ln -s ../../bin/python3 "$root/usr/local/bin/python"
+    fi
+    if [[ -n $selected ]]; then
+        if [[ $work == /root ]]; then
+            echo 'La carpeta elegida ya no está disponible. Vuelve a Guía y carpeta.'
+            exit 1
+        fi
+        if (boot /usr/bin/python3 -I -S -c 'import sys; open(sys.argv[1],"rb").read(1)' "./${selected##*/}"); then
+            printf 'Ubuntu puede leer el archivo. Para ejecutarlo escribe python %q\n' "${selected##*/}"
+        else
+            echo 'Ubuntu no pudo leer el archivo. Comprueba Python y vuelve a elegir el script desde la guía.'
+        fi
     fi
     echo 'Para volver a la terminal escribe exit.'
     printf '\033]2;ivory-ubuntu\007'

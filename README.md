@@ -6,23 +6,25 @@
 
 [![Android ARM64](https://github.com/Ivory37goku/ivory37-terminal/actions/workflows/android.yml/badge.svg)](https://github.com/Ivory37goku/ivory37-terminal/actions/workflows/android.yml)
 
-La versión 1.14 incluye la imagen de Ubuntu en la APK. Puedes abrir una sesión de Linux sin descargar una distribución desde la terminal. La instalación utiliza el identificador `com.ivry37` y puede convivir con Termux oficial. Este proyecto es independiente de Termux y Canonical.
+La versión 1.15 incluye la imagen de Ubuntu en la APK. Puedes abrir una sesión de Linux sin descargar una distribución desde la terminal. La instalación utiliza el identificador `com.ivry37` y puede convivir con Termux oficial. Este proyecto es independiente de Termux y Canonical.
 
 ## Primer inicio
 
 Necesitas Android 8 o posterior, procesador ARM64, el perfil principal de Android y WebView actualizado. Reserva al menos 1 GB libre y más espacio si vas a instalar paquetes de desarrollo.
 
-1. Descarga [Termux-Ivory37-1.14.apk](https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.14/Termux-Ivory37-1.14.apk) y ábrela desde Descargas. Si Android lo pide, permite instalar desde esa fuente. Puedes revocar ese permiso después. Para actualizar desde la 1.13 firmada, espera a que termine APT y conserva la instalación.
+1. Descarga [Termux-Ivory37-1.15.apk](https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.15/Termux-Ivory37-1.15.apk) y ábrela desde Descargas. Si Android lo pide, permite instalar desde esa fuente. Puedes revocar ese permiso después. Para actualizar desde la 1.14 firmada, espera a que termine APT y conserva la instalación.
 2. En Android 11 o posterior, pulsa **Abrir ajustes** y activa **Acceso a todos los archivos** para Termux 工V龱尺ㄚ㇌7. En Android 8 a 10, pulsa **Autorizar** y concede el permiso de almacenamiento. Este acceso es obligatorio y permite que la app y tus scripts lean y modifiquen archivos compartidos fuera de QPython. Ejecuta solo scripts de confianza.
 3. Vuelve a la guía. Se crea `/storage/emulated/0/Download/QPython/scripts3` si falta y se comprueba que se puede listar la carpeta, crear un archivo temporal y borrarlo. Sin permiso o si falla la comprobación, la terminal queda bloqueada. La guía cuenta los archivos .py accesibles directamente en esa carpeta. Si el contador es cero, comprueba el nombre y la ubicación del script.
 4. Pulsa **Instalar** para preparar Ubuntu y las herramientas que falten con conexión a internet. Mantén la app abierta hasta ver **Herramientas verificadas**. Si ya las tienes, pulsa **Terminal**.
-5. Comprueba la carpeta con `pwd`, lista los archivos con `ls` y ejecuta `python nombre.py` o `python "mi archivo.py"`. Bash usa Python 3 de Ubuntu. Las bibliotecas de QPython se instalan por separado en Ubuntu.
+5. Si el directorio principal no contiene scripts y su subcarpeta `scripts3` sí, se abre esta última automáticamente. También puedes pulsar **Guía y carpeta → Elegir .py** y localizar el archivo en **Almacenamiento interno**. Con **Usar carpeta**, Bash abre el directorio original y Ubuntu accede a él en `/mnt/ivory` si es distinto del predeterminado. Así se conservan los archivos auxiliares.
+6. Si el proveedor de Android no entrega una ruta directa, **Importar** crea una copia privada solo del script. **Copiar** permite hacer lo mismo si falla el acceso directo. La copia no se sincroniza con el original. **Volver a QPython** restablece la selección sin borrar las copias.
+7. Abre **Terminal** y escribe `ubuntu`. Para una selección explícita, Python intenta leer un byte del archivo sin ejecutar el script. Si confirma la lectura, usa el comando que muestra, por ejemplo `python Pipwolf.py`. Las bibliotecas de otras apps se instalan por separado. Los archivos privados de Termux oficial deben exportarse a una carpeta compartida o seleccionarse mediante el proveedor de documentos.
 
 Escribe `ubuntu` desde Bash para abrir Linux. Con `exit` vuelves a Bash. Los archivos de Ubuntu se conservan entre sesiones. Haz una copia de seguridad antes de borrar los datos o desinstalar la app.
 
 > **Firma de prueba.** Actions genera una clave efímera en cada ejecución. Una APK firmada con otra clave no puede actualizar tu instalación. Si ya tienes Termux 工V龱尺ㄚ㇌7, conserva tu instalación hasta disponer de una actualización firmada con tu misma clave.
 
-## Seguimiento automático en la versión 1.14
+## Seguimiento automático en la versión 1.15
 
 Al abrir la terminal completa, el monitor consulta cada tres segundos los bloqueos de APT y dpkg en Ubuntu. Muestra el PID y el último paquete que aparece en el registro. Tras tres lecturas sin bloqueos envía un aviso silencioso si Android permite las notificaciones. Comprueba el resultado en la consola porque una operación fallida también libera los bloqueos. El seguimiento dura mientras la sesión completa siga abierta. Las tareas muy breves pueden pasar entre dos lecturas.
 
@@ -62,7 +64,7 @@ bash build.sh
 bash tests/check.sh
 ```
 
-El resultado es `Termux-Ivory37-1.14.apk`. El script genera una clave local de desarrollo en `private.jks` si falta. No publiques esa clave. Para repetir la compilación local con la misma firma, consérvala en un lugar privado. La contraseña de prueba que contiene el script no sirve para producción.
+El resultado es `Termux-Ivory37-1.15.apk`. El script genera una clave local de desarrollo en `private.jks` si falta. No publiques esa clave. Para repetir la compilación local con la misma firma, consérvala en un lugar privado. La contraseña de prueba que contiene el script no sirve para producción.
 
 ## Arquitectura
 

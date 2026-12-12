@@ -38,6 +38,10 @@ public class Launcher extends Activity {
     }
     protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
+        if(request==83){
+            if(result==RESULT_OK && data!=null && data.getData()!=null)choose(data.getData());
+            return;
+        }
         if(request!=37)return;
         if(result!=RESULT_OK)append((data==null?"La terminal se interrumpió.":data.getStringExtra("error"))+"\n");
     }
@@ -110,19 +114,101 @@ public class Launcher extends Activity {
         super.onRequestPermissionsResult(code,permissions,results);
         if(code==81)verifyAccess();
     }
+    private File selection(){return new File(getFilesDir(),"ivory/selected-script");}
+    private File selected(){
+        try{
+            String path=new String(java.nio.file.Files.readAllBytes(selection().toPath()),StandardCharsets.UTF_8).trim();
+            if(!path.isEmpty())return new File(path);
+        }catch(IOException ignored){}
+        return null;
+    }
+    private void pick(){
+        Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
+        try{startActivityForResult(i,83);}
+        catch(android.content.ActivityNotFoundException e){Toast.makeText(this,"No se encontró el selector de archivos",Toast.LENGTH_LONG).show();}
+    }
+    private void choose(android.net.Uri uri){
+        if(!"content".equals(uri.getScheme()) || !ready(this)){verifyAccess();return;}
+        new Thread(()->{
+            try{
+                String name=null;
+                try(android.database.Cursor c=getContentResolver().query(uri,new String[]{android.provider.OpenableColumns.DISPLAY_NAME},null,null,null)){
+                    if(c!=null && c.moveToFirst())name=c.getString(0);
+                }
+                if(!ScriptFolder.validName(name))throw new IOException("Selecciona un archivo .py con nombre válido.");
+                File direct=null;
+                if("com.android.externalstorage.documents".equals(uri.getAuthority()) &&
+                   android.provider.DocumentsContract.isDocumentUri(this,uri)){
+                    String id=android.provider.DocumentsContract.getDocumentId(uri);
+                    if(id.startsWith("primary:")){
+                        File f=new File("/storage/emulated/0",id.substring(8)).getCanonicalFile();
+                        if(f.getPath().startsWith("/storage/emulated/0/") && f.getName().equals(name) &&
+                           !f.getPath().matches("(?s).*[:\\p{Cntrl}].*") && f.isFile() && f.canRead())direct=f;
+                    }
+                }
+                final File file=direct;
+                final String label=name;
+                runOnUiThread(()->{
+                    if(closed || isFinishing())return;
+                    if(dialog!=null)dialog.dismiss();
+                    dialog=new android.app.AlertDialog.Builder(this).setTitle(label)
+                        .setMessage(file!=null?"Bash y Ubuntu abrirán esta carpeta con sus archivos auxiliares.\n\n"+file.getParent():
+                            "Android permite importar una copia privada de este archivo. Si el script necesita otros archivos, elige el original desde Almacenamiento interno para usar su carpeta completa.")
+                        .setNegativeButton("Cancelar",null)
+                        .setNeutralButton(file==null?null:"Copiar",(d,w)->saveScript(null,label,uri))
+                        .setPositiveButton(file!=null?"Usar carpeta":"Importar",(d,w)->saveScript(file,label,uri)).show();
+                });
+            }catch(Exception e){selectionError(e);}
+        }).start();
+    }
+    private void selectionError(Exception e){
+        runOnUiThread(()->{if(!closed)Toast.makeText(this,"Archivo · "+e.getMessage(),Toast.LENGTH_LONG).show();});
+    }
+    private void saveScript(File file,String name,android.net.Uri uri){
+        new Thread(()->{
+            try{
+                File chosen=file;
+                if(chosen==null){
+                    File dir=java.nio.file.Files.createTempDirectory(selection().getParentFile().toPath(),"import-").toFile();
+                    chosen=new File(dir,name);
+                    try(InputStream in=getContentResolver().openInputStream(uri)){
+                        if(in==null)throw new IOException("No se pudo leer el archivo.");
+                        java.nio.file.Files.copy(in,chosen.toPath());
+                    }
+                }
+                try(InputStream in=new FileInputStream(chosen)){in.read();}
+                File tmp=File.createTempFile("selection-", ".tmp",selection().getParentFile());
+                java.nio.file.Files.write(tmp.toPath(),(chosen.getAbsolutePath()+"\n").getBytes(StandardCharsets.UTF_8));
+                android.system.Os.rename(tmp.getPath(),selection().getPath());
+                runOnUiThread(()->{if(!closed && !isFinishing())guide();});
+            }catch(Exception e){selectionError(e);}
+        }).start();
+    }
     private void guide(){
         if(!ready(this)){verifyAccess();return;}
-        getPreferences(0).edit().putBoolean("guide114",true).apply();
+        getPreferences(0).edit().putBoolean("guide115",true).apply();
         showSteps=false;
         if(dialog!=null)dialog.dismiss();
-        File[] files=new File(SCRIPTS).listFiles(f->f.isFile() && f.getName().endsWith(".py") && f.canRead());
-        String count=files==null?"Comprueba tus archivos.":files.length==0?
-            "No se ven archivos .py directamente aquí. Comprueba en Archivos si hay otra carpeta scripts3 dentro.":
-            "Archivos .py visibles en esta carpeta · "+files.length;
+        File file=selected();
+        File dir=file==null?ScriptFolder.preferred(new File(SCRIPTS)):file.getParentFile();
+        String[] files=dir.list((parent,name)->ScriptFolder.validName(name) && new File(parent,name).isFile());
+        String info=file==null?"":file.canRead()?"Seleccionado · "+file.getName()+"\n":"El archivo seleccionado ya no está disponible.\n";
+        if(files==null || files.length==0)info+="No se ven scripts aquí. Pulsa Elegir .py para localizar el original.";
+        else{
+            java.util.Arrays.sort(files);
+            info+="Scripts visibles · "+files.length;
+            for(int i=0;i<Math.min(4,files.length);i++)info+="\n"+files[i];
+        }
         android.app.AlertDialog.Builder builder=new android.app.AlertDialog.Builder(this)
-            .setTitle("2 de 2 · Carpeta verificada")
-            .setMessage(SCRIPTS+"\n\n"+count+"\n\nPulsa Instalar para preparar Ubuntu y las herramientas que falten. Requiere internet y espacio libre. Mantén la app abierta hasta ver Herramientas verificadas.\n\nSi ya las tienes, pulsa Terminal. Usa ls y escribe python nombre.py con el nombre exacto de tu archivo.")
-            .setNegativeButton("Cerrar",null);
+            .setTitle("2 de 2 · Scripts de Python")
+            .setMessage(dir+"\n\n"+info+"\n\nInstalar prepara las herramientas que falten con internet. Si ya las tienes, pulsa Terminal. Escribe ubuntu para comprobar la lectura del archivo elegido y python nombre.py para ejecutarlo.")
+            .setNegativeButton("Elegir .py",(d,w)->pick());
+        if(file!=null){
+            Button reset=new Button(this);
+            reset.setText("Volver a QPython");
+            reset.setOnClickListener(v->{if(selection().delete())guide();});
+            builder.setView(reset);
+        }
         if(setup.isEnabled())builder.setPositiveButton("Instalar",(d,w)->openTerminal(true));
         if(full.isEnabled())builder.setNeutralButton("Terminal",(d,w)->openTerminal(false));
         dialog=builder.show();
@@ -149,7 +235,7 @@ public class Launcher extends Activity {
         branding.setOrientation(LinearLayout.VERTICAL);
         branding.addView(title);
         TextView author=new TextView(this);
-        author.setText("Creador · 工V龱尺ㄚ㇌7  ·  1.14");
+        author.setText("Creador · 工V龱尺ㄚ㇌7  ·  1.15");
         author.setTextSize(12);
         author.setTextColor(0xffa6b1cc);
         author.setPadding(dp(12),0,0,0);
@@ -253,7 +339,7 @@ public class Launcher extends Activity {
         input.addView(enter,dp(58),dp(52));
         box.addView(input);
         setContentView(box);
-        showSteps=!getPreferences(0).getBoolean("guide114",false);
+        showSteps=!getPreferences(0).getBoolean("guide115",false);
     }
     private void prepareConsole(){
         append("Preparando Bash…\n");

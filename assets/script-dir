@@ -1,0 +1,14 @@
+# Read a literal path, never evaluate a file name as shell input.
+selected=
+config="$PREFIX/../ivory/selected-script"
+if [[ -f $config ]] && IFS= read -r selected < "$config" && [[ $selected == /*/*.py ]]; then
+    scripts=${selected%/*}
+else
+    selected=
+    for item in "$scripts"/*.py; do
+        if [[ -f $item ]]; then return 0; fi
+    done
+    for item in "$scripts/scripts3"/*.py; do
+        if [[ -f $item ]]; then scripts="$scripts/scripts3"; break; fi
+    done
+fi
