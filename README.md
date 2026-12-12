@@ -6,13 +6,13 @@
 
 [![Android ARM64](https://github.com/Ivory37goku/ivory37-terminal/actions/workflows/android.yml/badge.svg)](https://github.com/Ivory37goku/ivory37-terminal/actions/workflows/android.yml)
 
-La versión 1.18 incluye la imagen de Ubuntu en la APK. Puedes abrir una sesión de Linux sin descargar una distribución desde la terminal. La instalación utiliza el identificador `com.ivry37` y puede convivir con Termux oficial. Este proyecto es independiente de Termux y Canonical.
+La versión 1.19 incluye la imagen de Ubuntu en la APK. Puedes abrir una sesión de Linux sin descargar una distribución desde la terminal. La instalación utiliza el identificador `com.ivry37` y puede convivir con Termux oficial. Este proyecto es independiente de Termux y Canonical.
 
 ## Primer inicio
 
 Necesitas Android 8 o posterior, procesador ARM64, el perfil principal de Android y WebView actualizado. Reserva al menos 1 GB libre y más espacio si vas a instalar paquetes de desarrollo.
 
-1. Descarga [Termux-Ivory37-1.18.apk](https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.18/Termux-Ivory37-1.18.apk) y ábrela desde Descargas. Si Android lo pide, permite instalar desde esa fuente. Puedes revocar ese permiso después. Para actualizar desde la 1.17 firmada, espera a que termine APT y conserva la instalación.
+1. Descarga [Termux-Ivory37-1.19.apk](https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.19/Termux-Ivory37-1.19.apk) y ábrela desde Descargas. Si Android lo pide, permite instalar desde esa fuente. Puedes revocar ese permiso después. Para actualizar desde la 1.17 firmada, espera a que termine APT y conserva la instalación.
 2. En Android 11 o posterior, pulsa **Abrir ajustes** y activa **Acceso a todos los archivos** para Termux 工V龱尺ㄚ㇌7. En Android 8 a 10, pulsa **Autorizar** y concede el permiso de almacenamiento. Este acceso es obligatorio y permite que la app y tus scripts lean y modifiquen archivos compartidos fuera de QPython. Ejecuta solo scripts de confianza.
 3. Vuelve a la guía. Se crea `/storage/emulated/0/qpython/scripts3` si falta y se comprueba que se puede listar la carpeta, crear un archivo temporal y borrarlo. Sin permiso o si falla la comprobación, la terminal queda bloqueada. La guía cuenta los archivos .py accesibles directamente en esa carpeta. Si el contador es cero, comprueba el nombre y la ubicación del script.
 4. Pulsa **Instalar** para preparar Ubuntu y las herramientas que falten con conexión a internet. Mantén la app abierta hasta ver **Herramientas verificadas**. Si ya las tienes, pulsa **Terminal**.
@@ -23,6 +23,15 @@ Necesitas Android 8 o posterior, procesador ARM64, el perfil principal de Androi
 Escribe `ubuntu` desde Bash para abrir Linux. Con `exit` vuelves a Bash. Los archivos de Ubuntu se conservan entre sesiones. Haz una copia de seguridad antes de borrar los datos o desinstalar la app.
 
 > **Firma de prueba.** Actions genera una clave efímera en cada ejecución. Una APK firmada con otra clave no puede actualizar tu instalación. Si ya tienes Termux 工V龱尺ㄚ㇌7, conserva tu instalación hasta disponer de una actualización firmada con tu misma clave.
+
+## Novedades de la 1.19
+
+- La terminal completa mantiene su sesión en un servicio. Pulsa Atrás y elige **Segundo plano**. Vuelve desde la notificación. Conserva hasta 256 KiB de salida reciente para reconstruir la vista. Android puede terminar el proceso y la sesión no sobrevive a un reinicio o cierre forzoso.
+- Cada sesión conserva su carpeta. Si cambias de proyecto, termina la sesión anterior y abre otra. Desde Bash, Python rechaza una ruta de trabajo fuera del proyecto en lugar de abrir un archivo homónimo.
+- **Archivos, copias y soporte** permite explorar el proyecto configurado, leer texto y guardar o restaurar ZIP. El límite es de 256 MiB sin comprimir y 10 000 entradas. Las copias incluyen archivos ocultos, están sin cifrar y no incluyen Ubuntu. Guarda la copia fuera de la carpeta original y evita editar durante la copia. La restauración crea una carpeta nueva. Elígela en la guía para usarla.
+- Para compartir un error, abre **Último error de instalación** y revisa el texto antes de enviarlo. La app muestra hasta 16 KiB del registro. Elimina datos personales y credenciales.
+- La búsqueda manual de versiones consulta GitHub. Puedes activar la consulta diaria al abrir la app. Descarga e instalación quedan bajo tu control.
+- El menú **⋯** ofrece tres temas, dos estilos de letra, zoom y altura de teclas. **Revisar pip** prepara un comando que puedes revisar antes de pulsar Intro.
 
 ## Python y pip
 
@@ -38,11 +47,11 @@ python -c "import requests; print(requests.__version__)"
 
 El primer comando debe mostrar `/opt/ivory-python`. Los scripts que invocan la ruta absoluta `/usr/bin/python3` usan el Python del sistema. Para instalar dependencias desde un script, utiliza `sys.executable` con `-m pip`. Las bibliotecas exclusivas de Windows y algunos paquetes nativos pueden ser incompatibles con Ubuntu ARM64.
 
-## Seguimiento automático en la versión 1.18
+## Seguimiento automático en la versión 1.19
 
 Al abrir la terminal completa, el monitor consulta cada tres segundos los bloqueos de APT y dpkg en Ubuntu. Muestra el PID y el último paquete que aparece en el registro. Tras tres lecturas sin bloqueos envía un aviso silencioso si Android permite las notificaciones. Comprueba el resultado en la consola porque una operación fallida también libera los bloqueos. El seguimiento dura mientras la sesión completa siga abierta. Las tareas muy breves pueden pasar entre dos lecturas.
 
-**Instalar herramientas que faltan** inicia Ubuntu. Si dpkg marca paquetes para reinstalación, descarga con APT las mismas versiones y las vuelve a desempaquetar. Si la descarga falla, la preparación se detiene. Después retoma las configuraciones interrumpidas mediante `dpkg --force-confold --configure -a`. Esto puede completar paquetes de una instalación anterior. Si hay dependencias pendientes, intenta repararlas con APT sin autorizar eliminaciones. El botón consulta el estado de Git, curl, wget, nano, Python 3, pip, Node.js, npm y build-essential, y solicita únicamente los paquetes pendientes con sus dependencias. Si ya están instalados se omite la descarga de índices. Desde Bash puedes iniciar el mismo proceso con `ubuntu --tools`. El aviso verde requiere que se hayan verificado los paquetes y ejecutables y que `dpkg --audit` no informe de incidencias. Si falla, el aviso rojo remite al resultado en la consola. Al terminar se abre la consola de Ubuntu. No cierres la app ni instales una actualización de Android mientras trabaja APT.
+**Instalar herramientas que faltan** inicia Ubuntu. Si dpkg marca paquetes para reinstalación, descarga con APT las mismas versiones y las vuelve a desempaquetar. Si la descarga falla, la preparación se detiene. Después retoma las configuraciones interrumpidas mediante `dpkg --force-confold --configure -a`. Esto puede completar paquetes de una instalación anterior. Si hay dependencias pendientes, intenta repararlas con APT sin autorizar eliminaciones. El botón consulta el estado de Git, curl, wget, nano, Python 3, pip, Node.js, npm y build-essential, y solicita únicamente los paquetes pendientes con sus dependencias. Si ya están instalados se omite la descarga de índices. Desde Bash puedes iniciar el mismo proceso con `ubuntu --tools`. El aviso verde requiere verificar paquetes, ejecutables, dpkg y el funcionamiento de pip en el entorno virtual. Para comprobar conflictos entre paquetes Python usa `ubuntu --pip-check` desde Bash. Esta prueba no instala las dependencias del proyecto. Si falla, el aviso rojo remite al resultado en la consola. Si todo va bien se abre la consola de Ubuntu. Si falla, se guarda el último error en `~/ivory-ubuntu-error.log` de Bash. No cierres la app ni instales una actualización de Android mientras trabaja APT.
 
 ## Controles
 
@@ -78,13 +87,13 @@ bash build.sh
 bash tests/check.sh
 ```
 
-El resultado es `Termux-Ivory37-1.18.apk`. El script genera una clave local de desarrollo en `private.jks` si falta. No publiques esa clave. Para repetir la compilación local con la misma firma, consérvala en un lugar privado. La contraseña de prueba que contiene el script no sirve para producción.
+El resultado es `Termux-Ivory37-1.19.apk`. El script genera una clave local de desarrollo en `private.jks` si falta. No publiques esa clave. Para repetir la compilación local con la misma firma, consérvala en un lugar privado. La contraseña de prueba que contiene el script no sirve para producción. Solo después de firmar con la clave de distribución, verifica el certificado con `bash tests/verify-release.sh Termux-Ivory37-1.19.apk`. El artefacto de prueba de Actions no sirve para actualizar la app instalada.
 
 ## Arquitectura
 
 - `Launcher.java` y `Bootstrap.java` preparan la consola básica, los archivos y las migraciones.
 - `Main.java`, `pty.rs` y `assets/index.html` conectan el pseudoterminal Rust con xterm.js a través de JNI y WebView.
-- `SessionService.java` mantiene la notificación de sesión.
+- `SessionService.java` mantiene el PTY, la salida reciente, el monitor y la notificación de la terminal completa.
 - `assets/ubuntu`, `resolver.c` y `runtime/` preparan PRoot, la red y el sistema invitado.
 - `prepare.py` e `ivory-dpkg` adaptan las rutas del entorno base al identificador de la app.
 

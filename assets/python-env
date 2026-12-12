@@ -2,13 +2,26 @@
 set -eu
 cd /root
 envdir=/opt/ivory-python
-/usr/bin/python3 -Im venv --without-pip --system-site-packages --copies "$envdir"
-"$envdir/bin/python3" -Ic 'import sys; assert sys.prefix != sys.base_prefix'
+if [[ -f "$envdir/.ready" ]]; then rm -- "$envdir/.ready"; fi
+# Preserve installed packages. Rebuild only the interpreter/config if needed.
+valid_python(){
+    "$envdir/bin/python3" -Ic 'import sys; assert sys.prefix != sys.base_prefix' &&
+    "$envdir/bin/python" -Ic 'import sys; assert sys.prefix != sys.base_prefix'
+}
+if [[ ! -x "$envdir/bin/python3" || ! -x "$envdir/bin/python" ]] || ! valid_python; then
+    /usr/bin/python3 -Im venv --without-pip --system-site-packages --copies "$envdir"
+    valid_python
+fi
 # Ubuntu supplies the initial pip module. Upgrades live in the venv.
+if ! "$envdir/bin/python3" -Im pip --version; then
+    echo 'El módulo pip del entorno no funciona. Comprueba python3-pip y los paquetes del entorno.' >&2
+    exit 1
+fi
 for cmd in pip pip3; do
     if [[ ! -e $envdir/bin/$cmd ]]; then
         printf '%s\n' '#!/bin/sh' 'exec /opt/ivory-python/bin/python3 -Im pip "$@"' > "$envdir/bin/$cmd"
-        chmod 755 "$envdir/bin/$cmd"
     fi
+    if [[ ! -x $envdir/bin/$cmd ]]; then chmod 755 "$envdir/bin/$cmd"; fi
+    "$envdir/bin/$cmd" --version >/dev/null
 done
 touch "$envdir/.ready"

@@ -2,54 +2,47 @@ package com.ivry37;
 import android.app.Activity;
 import android.os.*;
 import android.webkit.*;
-import android.system.Os;
-import android.util.Base64;
 import java.io.*;
-import java.util.zip.*;
-import java.nio.file.Files;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public class Main extends Activity {
 
     static native int lockOwner(int index);
-    private AptMonitor monitor;
-    void aptState(String title,String detail,boolean done){
-        aptState(title,detail,done,"neutral");
-    }
-    void aptState(String title,String detail,boolean done,String result){
-        runOnUiThread(()->{
-            if(stopped||isFinishing())return;
-            show("aptStatus("+org.json.JSONObject.quote(title)+","+org.json.JSONObject.quote(detail)+","+done+","+org.json.JSONObject.quote(result)+")");
-            if(done){
-                android.app.NotificationManager nm=getSystemService(android.app.NotificationManager.class);
-                if(!nm.areNotificationsEnabled())return;
-                android.content.Intent open=android.content.Intent.makeMainActivity(new android.content.ComponentName(this,Launcher.class))
-                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK|android.content.Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
-                android.app.PendingIntent intent=android.app.PendingIntent.getActivity(this,38,open,android.app.PendingIntent.FLAG_IMMUTABLE|android.app.PendingIntent.FLAG_UPDATE_CURRENT);
-                try{
-                    nm.notify(38,new android.app.Notification.Builder(this,SessionService.CHANNEL)
-                        .setSmallIcon(R.drawable.ic_session).setContentTitle(title).setContentText(detail)
-                        .setContentIntent(intent).setAutoCancel(true).setTimeoutAfter(300000).build());
-                }catch(SecurityException ignored){}
-            }else getSystemService(android.app.NotificationManager.class).cancel(38);
-        });
+    private volatile SessionService session;
+    private boolean bound;
+    private int cols,rows;
+    private final android.content.ServiceConnection connection=new android.content.ServiceConnection(){
+        public void onServiceConnected(android.content.ComponentName name,IBinder binder){
+            if(stopped || isFinishing())return;
+            session=((SessionService.Local)binder).owner();
+            attach();
+        }
+        public void onServiceDisconnected(android.content.ComponentName name){
+            session=null;
+            fail("Android cerró la sesión.");
+        }
+    };
+    private void attach(){
+        if(session!=null && begun.get() && !stopped && !isFinishing())
+            session.attach(this,cols,rows,getIntent().getBooleanExtra("tools",false));
     }
     @Override public void onBackPressed(){
-        if(monitor!=null && monitor.busy()){
-            new android.app.AlertDialog.Builder(this).setTitle("APT sigue ocupado")
-                .setMessage("Cerrar la terminal puede interrumpir la instalación. Puedes dejarla en segundo plano.")
-                .setPositiveButton("Segundo plano",(d,w)->moveTaskToBack(true))
-                .setNegativeButton("Continuar aquí",null).show();
-        }else super.onBackPressed();
+        if(session==null || !session.active){super.onBackPressed();return;}
+        boolean busy=session.busy();
+        android.app.AlertDialog.Builder menu=new android.app.AlertDialog.Builder(this)
+            .setTitle(busy?"Instalación en curso":"Sesión activa")
+            .setMessage(busy?"La sesión seguirá trabajando en segundo plano.":"Puedes volver a la sesión desde la notificación. Cerrar detiene sus procesos.")
+            .setPositiveButton("Segundo plano",(d,w)->moveTaskToBack(true))
+            .setNegativeButton("Continuar aquí",null);
+        if(!busy)menu.setNeutralButton("Cerrar sesión",(d,w)->{
+            if(session!=null && !session.busy()){session.end(this);finish();}
+        });
+        menu.show();
     }
     static native long start(int cols,int rows,boolean tools);
     static native void resize(int fd,int cols,int rows);
     static native int reap(int pid);
-    private final SessionService.Link notice=new SessionService.Link();
     WebView web;
-    volatile int fd=-1;
-    volatile OutputStream output;
-    volatile InputStream input;
     volatile boolean stopped;
     AtomicBoolean begun=new AtomicBoolean();
 
@@ -58,13 +51,9 @@ public class Main extends Activity {
         setResult(RESULT_OK);
         if(!Launcher.ready(this)){finish();return;}
         try {
-            System.loadLibrary("pty");
+            bound=bindService(new android.content.Intent(this,SessionService.class).setAction("view"),connection,BIND_AUTO_CREATE);
+            if(!bound)throw new IOException("No se pudo conectar al servicio de terminal.");
             initTerminal();
-            try{
-                System.loadLibrary("aptcheck");
-                monitor=new AptMonitor(this);
-                monitor.start();
-            }catch(LinkageError e){android.util.Log.w("Ivory","Monitor no disponible",e);}
         } catch(Throwable e){ fail(e.toString()); }
     }
     void fail(String error){
@@ -76,7 +65,7 @@ public class Main extends Activity {
     }
     protected void onResume(){
         super.onResume();
-        if(isFinishing() || !Launcher.ready(this)){finish();return;}
+        if(isFinishing() || !Launcher.hasStoragePermission(this)){finish();return;}
         new Thread(()->Bootstrap.network(this)).start();
     }
     void initTerminal(){
@@ -104,11 +93,12 @@ public class Main extends Activity {
         web.loadUrl("file:///android_asset/index.html");
     }
     void show(String js){
-        web.post(()->{if(!stopped)web.evaluateJavascript(js,null);});
+        if(!stopped && !isFinishing())web.post(()->{if(!stopped && !isFinishing())web.evaluateJavascript(js,null);});
     }
     public final class Bridge {
         @JavascriptInterface public void keyboard(){
             runOnUiThread(()->{
+                if(stopped || isFinishing())return;
                 web.requestFocus();
                 android.view.inputmethod.InputMethodManager ime=getSystemService(android.view.inputmethod.InputMethodManager.class);
                 ime.showSoftInput(web,0);
@@ -138,55 +128,33 @@ public class Main extends Activity {
                     .setPositiveButton("Pegar",(dialog,which)->show("insertText("+org.json.JSONObject.quote(text)+")")).show();
             });
         }
-        @JavascriptInterface public void begin(int c,int r){Main.this.begin(c,r);}
-        @JavascriptInterface public void size(int c,int r){Main.this.size(c,r);}
-        @JavascriptInterface public void send(String data){Main.this.send(data);}
+        @JavascriptInterface public void extras(){runOnUiThread(()->{if(!stopped)Extras.open(Main.this);});}
+        @JavascriptInterface public void begin(int c,int r){runOnUiThread(()->{
+            if(!begun.compareAndSet(false,true))return;
+            cols=c;rows=r;attach();
+        });}
+        @JavascriptInterface public void size(int c,int r){runOnUiThread(()->{
+            cols=c;rows=r;
+            if(session!=null)session.size(Main.this,c,r);
+        });}
+        @JavascriptInterface public void ack(int seq){runOnUiThread(()->{
+            if(session!=null)session.ack(Main.this,seq);
+        });}
+        @JavascriptInterface public void send(String data){
+            SessionService owner=session;
+            if(owner!=null && !stopped)owner.send(Main.this,data);
+        }
     }
-    void begin(int c,int r){
-        if(!begun.compareAndSet(false,true))return;
-        new Thread(()->{
-            int pid=0;
-            try{
-
-                synchronized(this){
-                    if(stopped)return;
-                    long session=start(c,r,getIntent().getBooleanExtra("tools",false));
-                    if(session<0)throw new IOException("PTY "+session);
-                    pid=(int)(session>>32);
-                    fd=(int)session;
-                    ParcelFileDescriptor p=ParcelFileDescriptor.adoptFd(fd);
-                    input=new ParcelFileDescriptor.AutoCloseInputStream(p);
-                    output=new ParcelFileDescriptor.AutoCloseOutputStream(ParcelFileDescriptor.dup(p.getFileDescriptor()));
-                }
-                notice.open(this,"full");
-                show("ready()");
-                byte[] b=new byte[8192];
-                int n;
-                while((n=input.read(b))>0)
-                    show("feed('"+Base64.encodeToString(b,0,n,Base64.NO_WRAP)+"')");
-            } catch(Throwable e){
-                if(pid==0 || !(e instanceof IOException))fail(e.toString());
-            } finally{
-                notice.close(this);
-                shutdown();
-                if(pid>0){
-                    int status=reap(pid);
-                    if(status!=0)fail("Bash terminó con estado "+status);
-                }
-                show("ended()");
-            }
-        }).start();
+    public void onDestroy(){
+        stopped=true;
+        if(session!=null)session.detach(this);
+        session=null;
+        if(bound)unbindService(connection);
+        if(web!=null){
+            android.view.ViewGroup parent=(android.view.ViewGroup)web.getParent();
+            if(parent!=null)parent.removeView(web);
+            web.destroy();
+        }
+        super.onDestroy();
     }
-    synchronized void size(int c,int r){if(fd>=0)resize(fd,c,r);}
-    void send(String data){
-        OutputStream out=output;
-        if(out!=null)try{out.write(data.getBytes(java.nio.charset.StandardCharsets.UTF_8));}catch(IOException ignored){}
-    }
-    synchronized void shutdown(){
-        fd=-1;
-        try{if(output!=null)output.close();}catch(IOException ignored){}
-        try{if(input!=null)input.close();}catch(IOException ignored){}
-        output=null;
-    }
-    public void onDestroy(){stopped=true;if(monitor!=null)monitor.stop();notice.close(this);shutdown();if(web!=null){android.view.ViewGroup parent=(android.view.ViewGroup)web.getParent();if(parent!=null)parent.removeView(web);web.destroy();}super.onDestroy();}
 }

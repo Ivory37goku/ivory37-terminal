@@ -50,12 +50,12 @@ public class Launcher extends Activity {
     private android.app.AlertDialog dialog;
     private boolean preparing, showSteps;
     private static final boolean MODERN=android.os.Build.VERSION.SDK_INT>=30;
-    private static boolean granted(Activity a){
+    static boolean hasStoragePermission(Activity a){
         return MODERN ? android.os.Environment.isExternalStorageManager() :
             a.checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)==0;
     }
     static boolean ready(Activity a){
-        if(!granted(a))return false;
+        if(!hasStoragePermission(a))return false;
         File dir=current(a);
         return (dir.getPath().equals(SCRIPTS) || dir.isDirectory()) && ScriptFolder.check(dir);
     }
@@ -68,20 +68,22 @@ public class Launcher extends Activity {
         if(!ready(this)){
             showSteps=true;
             if(dialog!=null)dialog.dismiss();
-            boolean permission=granted(this);
+            boolean permission=hasStoragePermission(this);
             String message=permission?
                 "No se puede crear, leer o escribir en esta carpeta. Comprueba el espacio libre o elige otra carpeta local.\n\n"+current(this):
                 (MODERN?"Pulsa Abrir ajustes, activa Acceso a todos los archivos para Termux 工V龱尺ㄚ㇌7 y vuelve aquí. Esto permite a la app y a tus scripts leer y modificar archivos de todo el almacenamiento compartido.":
                 "Autoriza el permiso de almacenamiento. Si Android abre los ajustes, entra en Permisos y activa Almacenamiento.")+
                 "\n\nAl volver comprobaremos automáticamente la carpeta\n"+current(this)+"\n\nSolo ejecuta scripts de confianza.";
-            dialog=new android.app.AlertDialog.Builder(this).setCancelable(false)
+            android.app.AlertDialog.Builder gate=new android.app.AlertDialog.Builder(this).setCancelable(false)
                 .setTitle(permission?"Comprueba la carpeta":"1 de 2 · Acceso obligatorio")
                 .setMessage(message)
                 .setPositiveButton(permission?"Reintentar":MODERN?"Abrir ajustes":"Autorizar",(d,w)->{
                     if(permission)verifyAccess();else requestStorage();
                 })
                 .setNeutralButton(permission?"Elegir carpeta":null,(d,w)->pick())
-                .setNegativeButton("Salir",(d,w)->finish()).show();
+                .setNegativeButton("Salir",(d,w)->finish());
+            if(permission && !current(this).getPath().equals(SCRIPTS))gate.setView(resetFolder());
+            dialog=gate.show();
             return;
         }
         if(dialog!=null && dialog.isShowing() && !showSteps)return;
@@ -118,7 +120,7 @@ public class Launcher extends Activity {
         if(code==81)verifyAccess();
     }
     private static File config(Activity a){return new File(a.getFilesDir(),"scripts-folder");}
-    private static File current(Activity a){
+    static File current(Activity a){
         try{
             String path=new String(java.nio.file.Files.readAllBytes(config(a).toPath()),StandardCharsets.UTF_8);
             if(path.endsWith("\n"))path=path.substring(0,path.length()-1);
@@ -140,7 +142,7 @@ public class Launcher extends Activity {
     }
     private void choose(android.net.Uri uri){
         try{
-            if(!granted(this)){verifyAccess();return;}
+            if(!hasStoragePermission(this)){verifyAccess();return;}
             if(!"com.android.externalstorage.documents".equals(uri.getAuthority()))
                 throw new IOException("Elige una carpeta desde Almacenamiento interno o la tarjeta SD.");
             File dir=ScriptFolder.resolve(android.provider.DocumentsContract.getTreeDocumentId(uri));
@@ -155,33 +157,41 @@ public class Launcher extends Activity {
         }
         showSteps=true;
     }
+    private Button resetFolder(){
+        Button reset=new Button(this);
+        reset.setText("Volver a qpython/scripts3");
+        reset.setOnClickListener(v->{
+            if(config(this).exists() && !config(this).delete()){
+                Toast.makeText(this,"No se pudo restablecer la carpeta",Toast.LENGTH_LONG).show();
+                return;
+            }
+            showSteps=true;
+            verifyAccess();
+        });
+        return reset;
+    }
     private void guide(){
         if(!ready(this)){verifyAccess();return;}
         getPreferences(0).edit().putBoolean("guide117",true).apply();
         showSteps=false;
         if(dialog!=null)dialog.dismiss();
         File dir=current(this);
-        String[] files=dir.list((parent,name)->ScriptFolder.validName(name) && new File(parent,name).isFile());
-        String info="";
-        if(files==null || files.length==0)info="No se ven scripts aquí. Elige la carpeta donde están tus archivos .py.";
-        else{
-            java.util.Arrays.sort(files);
-            info+="Scripts visibles · "+files.length;
-            for(int i=0;i<Math.min(4,files.length);i++)info+="\n"+files[i];
-        }
+        String usage="\n\nInstalar prepara las herramientas que falten con internet. Si ya las tienes, pulsa Terminal. Usa python nombre.py o python3 nombre.py. La carpeta se aplica al abrir una nueva sesión. Las sesiones abiertas mantienen su carpeta.";
         android.app.AlertDialog.Builder builder=new android.app.AlertDialog.Builder(this)
             .setTitle("2 de 2 · Scripts de Python")
-            .setMessage(dir+"\n\n"+info+"\n\nInstalar prepara las herramientas que falten con internet. Si ya las tienes, pulsa Terminal. Usa python nombre.py o python3 nombre.py. Elegir carpeta cambia el inicio de las nuevas sesiones sin copiar archivos.")
+            .setMessage(dir+"\n\nBuscando scripts…"+usage)
             .setNegativeButton("Elegir carpeta",(d,w)->pick());
-        if(!dir.getPath().equals(SCRIPTS)){
-            Button reset=new Button(this);
-            reset.setText("Volver a qpython/scripts3");
-            reset.setOnClickListener(v->{if(config(this).delete())guide();});
-            builder.setView(reset);
-        }
+        if(!dir.getPath().equals(SCRIPTS))builder.setView(resetFolder());
         if(setup.isEnabled())builder.setPositiveButton("Instalar",(d,w)->openTerminal(true));
         if(full.isEnabled())builder.setNeutralButton("Terminal",(d,w)->openTerminal(false));
         dialog=builder.show();
+        android.app.AlertDialog shown=dialog;
+        new Thread(()->{
+            String info=ScriptFolder.summary(dir);
+            runOnUiThread(()->{
+                if(!closed && dialog==shown && shown.isShowing())shown.setMessage(dir+"\n\n"+info+usage);
+            });
+        }).start();
     }
     public void onCreate(Bundle b){
         super.onCreate(b);
@@ -205,7 +215,7 @@ public class Launcher extends Activity {
         branding.setOrientation(LinearLayout.VERTICAL);
         branding.addView(title);
         TextView author=new TextView(this);
-        author.setText("Creador · 工V龱尺ㄚ㇌7  ·  1.18");
+        author.setText("Creador · 工V龱尺ㄚ㇌7  ·  1.19");
         author.setTextSize(12);
         author.setTextColor(0xffa6b1cc);
         author.setPadding(dp(12),0,0,0);
@@ -256,6 +266,11 @@ public class Launcher extends Activity {
         help.setAllCaps(false);
         help.setOnClickListener(v->guide());
         box.addView(help);
+        Button extras=new Button(this);
+        extras.setText("Archivos, copias y soporte");
+        extras.setAllCaps(false);
+        extras.setOnClickListener(v->{if(ready(this))Extras.open(this);else verifyAccess();});
+        box.addView(extras);
         TextView info=new TextView(this);
         info.setText("Git, Python, pip, Node.js, npm, curl, wget, nano y compiladores. Puede consumir datos móviles y espacio.");
         info.setTextSize(12);
@@ -309,6 +324,7 @@ public class Launcher extends Activity {
         input.addView(enter,dp(58),dp(52));
         box.addView(input);
         setContentView(box);
+        Extras.automatic(this);
         showSteps=!getPreferences(0).getBoolean("guide117",false);
     }
     private void prepareConsole(){

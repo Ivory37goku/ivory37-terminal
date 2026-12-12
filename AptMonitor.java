@@ -7,7 +7,7 @@ import java.nio.charset.StandardCharsets;
 
 final class AptMonitor {
     private static final String[] STAGES={"APT","dpkg","Índices","Descargas"};
-    private final Main owner;
+    private final SessionService owner;
     private final File root;
     private final ScheduledExecutorService worker=Executors.newSingleThreadScheduledExecutor();
     private volatile int pid=0;
@@ -15,6 +15,10 @@ final class AptMonitor {
     private boolean running;
     private volatile boolean preparing;
     private String previous;
+    private volatile long startingUntil;
+    private int abandoned;
+    void markStarting(){startingUntil=System.nanoTime()+TimeUnit.SECONDS.toNanos(15);}
+    private boolean starting(){return startingUntil!=0 && startingUntil-System.nanoTime()>0;}
     private String readState(){
         File state=new File(root.getParentFile(),"tools-state");
         if(!Files.isRegularFile(state.toPath(),LinkOption.NOFOLLOW_LINKS))return "";
@@ -26,14 +30,15 @@ final class AptMonitor {
             return line.matches("[0-9]+ (running|ok|error)") ? line : "";
         }catch(IOException ignored){return "";}
     }
-    AptMonitor(Main activity){
+    AptMonitor(SessionService activity){
         owner=activity;
         root=new File(activity.getFilesDir(),"ivory/noble");
         previous=readState();
+        preparing=previous.endsWith(" running");
     }
     void start(){worker.scheduleWithFixedDelay(this::poll,0,3,TimeUnit.SECONDS);}
     void stop(){worker.shutdownNow();}
-    boolean busy(){return pid>0 || preparing;}
+    boolean busy(){return pid>0 || preparing || starting();}
     private String lastAction(){
         try{
             File log=new File(root,"var/log/dpkg.log");
@@ -58,8 +63,13 @@ final class AptMonitor {
     }
     private void poll(){
         try{
+            int tools=Main.lockOwner(4);
             String state=readState();
-            if(!state.isEmpty() && !state.equals(previous)){
+            if(tools>0){
+                preparing=true;abandoned=0;startingUntil=0;
+            }
+            if(!state.isEmpty() && !state.equals(previous) && (tools<=0 || state.endsWith(" running"))){
+                startingUntil=0;abandoned=0;
                 previous=state;
                 preparing=state.endsWith(" running");
                 if(!preparing){
@@ -78,9 +88,12 @@ final class AptMonitor {
                 if(value>0){current=value;stage=i;}
             }
             if(current>0){
-                pid=current;running=true;idle=0;
+                pid=current;running=true;idle=0;abandoned=0;
                 owner.aptState(STAGES[stage]+" en curso · PID "+pid,lastAction(),false);
-            }else if(preparing){
+            }else if(preparing && tools==0 && !uncertain && !starting() && ++abandoned>=3){
+                pid=0;running=false;preparing=false;idle=0;abandoned=0;
+                owner.aptState("Preparación interrumpida","Reabre Instalar herramientas que faltan para recuperar",true,"error");
+            }else if(preparing || starting()){
                 pid=0;idle=0;
                 owner.aptState("Preparando herramientas","Verificando la instalación de Ubuntu…",false);
             }else if(running && uncertain){

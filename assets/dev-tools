@@ -50,7 +50,15 @@ if (( ${#damaged[@]} )); then
         dir=$(mktemp -d /tmp/ivory-repair.XXXXXXXX)
         trap 'rm -f -- "$dir"/*.deb; rmdir "$dir"' EXIT
         cd "$dir"
-        apt-get -o Acquire::Retries=2 download "${damaged[@]}" </dev/null
+        if ! apt-get -o Acquire::Retries=2 download "${damaged[@]}" </dev/null; then
+        echo 'Actualizando los índices para reintentar la descarga de la misma versión…'
+        refresh
+        apt-get -o Acquire::Retries=2 download "${damaged[@]}" </dev/null || {
+            code=$?
+            echo "No se pudo recuperar la versión exacta: ${damaged[*]}. No se eliminaron paquetes."
+            exit "$code"
+        }
+    fi
         run_dpkg --unpack ./*.deb
     )
 fi
@@ -81,6 +89,12 @@ for package in "${packages[@]}"; do
     [[ $(dpkg-query -W -f='${db:Status-Status}' "$package") == installed ]] || exit 1
     dpkg-query -W -f='${Package} ${Version}\n' "$package"
 done
+if ! python3 -Im pip --version || ! command -v pip3 >/dev/null; then
+    echo 'Reparando el paquete python3-pip de Ubuntu…'
+    if (( ! refreshed )); then refresh; fi
+    apt-get "${apt_options[@]}" --reinstall install python3-pip </dev/null
+    python3 -Im pip --version
+fi
 for exe in git curl wget nano python3 pip3 node npm gcc g++ make; do
     command -v "$exe" >/dev/null || { echo "No se encontró $exe"; exit 1; }
 done
@@ -90,4 +104,4 @@ if [[ -n "$audit" ]]; then
     echo 'dpkg aún informa de paquetes pendientes.'
     exit 1
 fi
-echo 'Herramientas verificadas.'
+echo 'Paquetes de Ubuntu verificados. Comprobando Python…'

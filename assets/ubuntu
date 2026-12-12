@@ -31,11 +31,15 @@ install_root(){
     echo 'Imagen preparada.'
 }
 scripts=/storage/emulated/0/qpython/scripts3
-if [[ -f $PREFIX/../scripts-folder ]] && IFS= read -r chosen < "$PREFIX/../scripts-folder" &&
-   [[ $chosen =~ ^/storage/(emulated/0|[[:xdigit:]]{4}-[[:xdigit:]]{4})/[^:]+$ && /$chosen/ != */../* ]]; then
+chosen=${IVORY_SESSION_DIR:-}
+if [[ -z $chosen && -f $PREFIX/../scripts-folder ]]; then
+    IFS= read -r chosen < "$PREFIX/../scripts-folder" || chosen=
+fi
+if [[ $chosen =~ ^/storage/(emulated/0|[[:xdigit:]]{4}-[[:xdigit:]]{4})/[^:]+$ && /$chosen/ != */../* ]]; then
     scripts=$chosen
 fi
 unset chosen
+script_mode=${1:-}
 work=/root
 mounts=()
 use_scripts(){
@@ -43,23 +47,42 @@ use_scripts(){
         mkdir -p "$root$scripts"
         mounts=("--bind=$scripts:$scripts")
         work=$scripts
-        case "$PWD/" in "$scripts/"*) work=$PWD;; esac
+        case "$PWD/" in
+            "$scripts/"*) work=$PWD;;
+            *)
+                if [[ $script_mode == --python ]]; then
+                    printf 'Python requiere una ruta dentro de la carpeta de esta sesión. Usa cd %q o abre una sesión nueva.\n' "$scripts" >&2
+                    exit 2
+                fi;;
+        esac
     fi
 }
 python_env=()
 venv=/opt/ivory-python
+python_exe=/usr/bin/python3
+python_ready(){
+    local cmd
+    [[ -f "$root$venv/.ready" ]] || return 1
+    for cmd in python python3 pip pip3; do
+        [[ -x "$root$venv/bin/$cmd" ]] || return 1
+    done
+}
 activate_python(){
-    [[ -x "$root/usr/bin/python3" ]] || return 0
-    if [[ ! -f "$root$venv/.ready" || ! -x "$root$venv/bin/python3" ]]; then
+    if [[ ${1:-} != verify && ! -x "$root/usr/bin/pip3" ]] && ! python_ready; then
+        echo 'Python sin pip. Pulsa Instalar herramientas que faltan para completar la preparación.' >&2
+        return 0
+    fi
+    if [[ ${1:-} == verify ]] || ! python_ready; then
         (
             exec 6>"$base/python.lock"
             flock -w 120 6 || exit 1
-            if [[ ! -f "$root$venv/.ready" || ! -x "$root$venv/bin/python3" ]]; then
+            if [[ ${1:-} == verify ]] || ! python_ready; then
                 echo 'Preparando el entorno Python de Ubuntu…' >&2
                 boot /bin/bash -s < "$base/python-env"
             fi
-        ) || { echo 'No se pudo preparar Python. Revisa el error anterior.' >&2; return 1; }
+        ) || { local failure=$?; echo 'No se pudo preparar Python. Revisa el error anterior.' >&2; return "$failure"; }
     fi
+    python_exe="$venv/bin/python3"
     python_env=("VIRTUAL_ENV=$venv" "PATH=$venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin")
 }
 boot(){
@@ -70,18 +93,22 @@ boot(){
       /usr/bin/env -i HOME=/root USER=root LOGNAME=root SHELL=/bin/bash TERM="${TERM:-xterm-256color}" \
       PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin TMPDIR=/tmp LANG=C.UTF-8 "${python_env[@]}" "$@"
 }
-prepare(){
-    exec 9>"$base/setup.lock"
-    flock -n 9 || { echo 'Ya se está preparando Ubuntu.'; return 1; }
-    install_root
+refresh_hosts(){
+    local hostfile
     # Resolve the official mirror using Bionic, leaving the original hosts intact.
     hostfile=$(mktemp "$base/.hosts.XXXXXXXX")
     cat "$root/etc/hosts" > "$hostfile"
     printf '\n' >> "$hostfile"
     if ! timeout 5 "$base/resolve" >> "$hostfile"; then
-        echo 'No se pudo resolver el servidor con Android. Ubuntu usará los DNS de la red.'
+        echo 'Resolución parcial de Ubuntu o PyPI. Se usará el DNS de la red para los dominios pendientes.' >&2
     fi
     mv -f "$hostfile" "$base/hosts"
+}
+prepare(){
+    exec 9>"$base/setup.lock"
+    flock -n 9 || { echo 'Ya se está preparando Ubuntu.'; return 1; }
+    install_root
+    refresh_hosts
     exec 9>&-
     if ! grep -q '^nameserver ' "$base/resolv.conf"; then
         echo 'No hay servidores DNS anunciados por la red. Puedes trabajar sin conexión.'
@@ -96,9 +123,9 @@ tool_state(){
 }
 if [[ ${1:-} == --tools ]]; then
     exec 7>"$base/tools.lock"
-    flock -n 7 || { echo 'Ya hay una preparación en curso.'; exit 2; }
+    flock -w 1 7 || { echo 'Ya hay una preparación en curso.'; exit 2; }
     tool_state running
-    trap 'tool_state error' EXIT
+    trap 'tool_state error; if [[ -f $log ]]; then cp -f "$log" "$HOME/ivory-ubuntu-error.log"; fi' EXIT
 fi
 if [[ ${1:-} == --python ]]; then
     shift
@@ -106,28 +133,42 @@ if [[ ${1:-} == --python ]]; then
         echo 'Pulsa Instalar herramientas que faltan para preparar Python.' >&2
         exit 127
     fi
+    if [[ -f $root/etc/hosts && -x $base/resolve ]]; then
+        # Avoid blocking repeated script launches on a slow resolver.
+        stamp=$(stat -c %Y "$base/hosts" 2>/dev/null || echo 0)
+        if [[ $base/resolv.conf -nt $base/hosts || ! -s $base/hosts ]] || (( $(date +%s) - stamp >= 60 )); then
+            refresh_hosts
+        fi
+    fi
     activate_python
     use_scripts
     if [[ $work == /root ]]; then
         echo 'Sin acceso a QPython. Abre Guía y carpeta en la pantalla inicial.' >&2
         exit 1
     fi
-    boot "$venv/bin/python3" "$@"
+    boot "$python_exe" "$@"
 fi
 touch "$log"
 chmod 600 "$log"
 (prepare) 2>&1 | tee "$log"
 case "${1:-}" in
   --check) exit 0;;
+  --pip-check)
+    activate_python
+    (boot "$python_exe" -Im pip check) 2>&1 | tee -a "$log"
+    ;;
   --update) (boot /usr/bin/apt-get update) 2>&1 | tee -a "$log";;
   ''|--tools)
     if [[ ${1:-} == --tools ]]; then
         echo 'Preparando herramientas…'
-        if (boot /bin/bash -s < "$base/dev-tools") 2>&1 | tee -a "$log" && activate_python; then
+        if (boot /bin/bash -s < "$base/dev-tools") 2>&1 | tee -a "$log" &&
+           activate_python verify 2>&1 | tee -a "$log"; then
+            echo 'Herramientas verificadas. Diagnóstico de dependencias desde Bash con ubuntu --pip-check.'
             tool_state ok
         else
-            tool_state error
-            echo 'La preparación no terminó. Consulta las últimas líneas del registro desde Bash.'
+            code=$?
+            echo 'La preparación no terminó. Desde Bash consulta ~/ivory-ubuntu-error.log.'
+            exit "$code"
         fi
         trap - EXIT
         exec 7>&-
@@ -151,5 +192,5 @@ case "${1:-}" in
     trap "printf '\\033]2;ivory-bash\\007'" EXIT
     (boot /bin/bash --login -i)
     ;;
-  *) echo 'Uso: ubuntu [--check | --update | --tools]' >&2; exit 2;;
+  *) echo 'Uso: ubuntu [--check | --update | --tools | --pip-check]' >&2; exit 2;;
 esac

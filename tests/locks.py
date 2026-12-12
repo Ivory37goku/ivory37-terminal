@@ -22,3 +22,14 @@ with tempfile.TemporaryDirectory() as tmp:
     path.symlink_to(path.with_suffix('.orig'))
     assert owner()==-1
 print('Lock checks OK')
+with tempfile.TemporaryDirectory() as tmp:
+    path=pathlib.Path(tmp)/'tools.lock'
+    binary=pathlib.Path(tmp)/'check'
+    subprocess.run(['cc','-DHOST_TEST','-Wall','-Werror','apt_lock.c','-o',binary],check=True)
+    def busy():
+        return int(subprocess.check_output([binary,path,'tools']))
+    assert busy()==0 and not path.exists()
+    with path.open('w') as stream:
+        fcntl.flock(stream,fcntl.LOCK_EX)
+        assert busy()==1
+    assert busy()==0

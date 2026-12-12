@@ -38,7 +38,8 @@ button:active,button[aria-pressed=true]{background:#71f3da;color:#081822}
 <button id="smaller">A −</button><button id="larger">A +</button><button id="keyboard">Teclado</button>
 <button id="copy">Copiar</button><button id="paste">Pegar</button><button id="clear">Limpiar</button>
 <button class="accent" id="repair">Comprobar</button><button class="accent" id="ubuntu">Ubuntu</button><button id="report">Ver registro</button>
-<button id="update" style="grid-column:span 3">Actualizar índices de Ubuntu</button></section>
+<button id="theme">Tema</button><button id="type">Fuente</button><button id="height">Teclas</button>
+<button id="update">Índices APT</button><button id="checkpip">Revisar pip</button><button id="extras" class="accent">Archivos</button></section>
 <aside id="aptPanel" hidden><div><b id="aptTitle"></b><small id="aptDetail"></small></div><button id="aptHide" aria-label="Ocultar aviso">×</button></aside>
 <main></main><footer><div id="extra" class="keys" hidden></div><div class="keys" id="keys"></div></footer>
 <script src="xterm.js"></script><script src="addon-fit.js"></script>
@@ -78,7 +79,7 @@ $('aptHide').onclick=()=>{
 }
 function ready(){state.textContent='● BASH';term.clear();layout();term.focus()}
 function ended(){state.textContent='FIN';term.writeln('\r\nSesión cerrada. Vuelve atrás para abrir otra.')}
-function feed(data){term.write(Uint8Array.from(atob(data),c=>c.charCodeAt(0)))}
+function feed(data,seq){term.write(Uint8Array.from(atob(data),c=>c.charCodeAt(0)),()=>Shell.ack(seq))}
 function latch(){
  $('CTRL').setAttribute('aria-pressed',String(ctrl))
  $('ALT').setAttribute('aria-pressed',String(alt))
@@ -126,6 +127,34 @@ action('copy',()=>{
  Shell.copy(term.getSelection()||lines.join('\n').trimEnd())
 })
 action('paste',()=>Shell.paste())
+action('extras',()=>Shell.extras())
+action('checkpip',()=>insertText(guest?'python -Im pip check':'ubuntu --pip-check'))
+const palettes=[
+ ['Neón','#080d18','#e1eaff','#54ffdb'],
+ ['Ámbar','#181108','#ffe9c2','#ffc35d'],
+ ['Alto contraste','#000000','#ffffff','#00ff92']
+]
+const fonts=['monospace','"Roboto Mono", "Droid Sans Mono", monospace']
+const heights=[42,49,36]
+let prefs=[0,0,0]
+try{const saved=JSON.parse(localStorage.ivStyle);prefs=prefs.map((_,i)=>Number.isInteger(saved[i]) && saved[i]>=0 && saved[i]<[3,2,3][i]?saved[i]:0)}catch(e){}
+function styleTerminal(){
+ const [name,bg,fg,accent]=palettes[prefs[0]]
+ term.options.theme=Object.assign({},term.options.theme,{background:bg,foreground:fg,cursor:accent})
+ term.options.fontFamily=fonts[prefs[1]]
+ term.options.fontWeight=prefs[1]?'bold':'normal'
+ document.body.style.background=bg
+ document.querySelector('strong').style.color=accent
+ const h=heights[prefs[2]]
+ document.querySelectorAll('.keys button').forEach(b=>b.style.height='min('+h+'px,11vh)')
+ $('theme').textContent=name
+ $('type').textContent=prefs[1]?'Negrita':'Normal'
+ $('height').textContent='Teclas '+h
+ try{localStorage.ivStyle=JSON.stringify(prefs)}catch(e){}
+ layout()
+}
+;['theme','type','height'].forEach((id,i)=>$(id).onclick=()=>{prefs[i]=(prefs[i]+1)%[3,2,3][i];styleTerminal()})
+styleTerminal()
 function insertText(text){term.focus();term.paste(text)}
 for(const [id,cmd] of [['repair','reparar-ubuntu'],['ubuntu','ubuntu'],['update','ubuntu --update'],['report','tail -n 25 ~/ivory-ubuntu.log']]){
  action(id,()=>insertText(guest?({ubuntu:'exit',repair:'dpkg --audit',update:'apt update',report:'cat /etc/os-release'})[id]:cmd))

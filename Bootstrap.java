@@ -28,11 +28,12 @@ final class Bootstrap {
         home.mkdirs();
         if(usr.exists()) {
             if(!new File(usr,"bin/bash").canExecute()) throw new IOException("Falta usr/bin/bash o no tiene permiso de ejecución");
-            File marker=new File(base,"pkg-fix-14");
+            File marker=new File(base,"pkg-fix-19");
             if(!marker.exists()){
                 update(usr,assets,"ivory-dpkg","bin/ivory-dpkg",0700);
                 update(usr,assets,"reparar-ubuntu","bin/reparar-ubuntu",0700);
                 update(usr,assets,"99ivory","etc/apt/apt.conf.d/99ivory",0600);
+                BootstrapSums.migrate(usr,assets);
                 marker.createNewFile();
             }
             return;
@@ -86,8 +87,8 @@ final class Bootstrap {
     static synchronized void offline(File base, android.content.res.AssetManager assets) throws Exception {
         File dir=new File(base,"ivory"), usr=new File(base,"usr");
         dir.mkdirs();
-        File marker=new File(dir,"version-118");
-        if(!marker.exists() || !new File(dir,"dev-tools").isFile() || !new File(dir,"resolve").canExecute() || !new File(dir,"proot").canExecute() || !new File(dir,"loader").canExecute()
+        File marker=new File(dir,"version-119");
+        if(!marker.exists() || !new File(dir,"dev-tools").isFile() || !new File(dir,"python-env").isFile() || !new File(usr,"etc/profile.d/ivory-scripts.sh").isFile() || !new File(dir,"resolve").canExecute() || !new File(dir,"proot").canExecute() || !new File(dir,"loader").canExecute()
                 || !new File(usr,"bin/ubuntu").canExecute()){
             update(dir,assets,"dev-tools","dev-tools",0600);
             update(dir,assets,"python-env","python-env",0600);

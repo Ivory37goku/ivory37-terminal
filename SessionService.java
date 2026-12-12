@@ -5,12 +5,18 @@ import android.content.*;
 import android.graphics.BitmapFactory;
 import android.os.*;
 import java.util.HashSet;
+import java.io.*;
+import java.util.concurrent.*;
+import android.util.Base64;
 
 public final class SessionService extends Service {
     static final String CHANNEL="terminal_active";
     private static final int NOTICE=37;
     private final HashSet<String> sessions=new HashSet<>();
-    private final IBinder binder=new Binder();
+    final class Local extends Binder {
+        SessionService owner(){return SessionService.this;}
+    }
+    private final Local binder=new Local();
 
     static void channel(Context context){
         NotificationChannel c=new NotificationChannel(CHANNEL,"Termux 工V龱尺ㄚ㇌7 · Sesión activa",NotificationManager.IMPORTANCE_LOW);
@@ -41,15 +47,16 @@ public final class SessionService extends Service {
     }
 
     private void refresh(){
-        if(sessions.isEmpty()){
+        if(!active && sessions.isEmpty()){
             stopForeground(STOP_FOREGROUND_REMOVE);
             return;
         }
-        Intent open=Intent.makeMainActivity(new ComponentName(this,Launcher.class))
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
-        PendingIntent back=PendingIntent.getActivity(this,NOTICE,open,
+        Intent open=active?new Intent(this,Main.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP):
+            Intent.makeMainActivity(new ComponentName(this,Launcher.class))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+        PendingIntent back=PendingIntent.getActivity(this,active?39:NOTICE,open,
             PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
-        String title=sessions.contains("full")?"Terminal completa activa":"Consola básica activa";
+        String title=active?"Terminal completa activa":"Consola básica activa";
         Notification.Builder b=new Notification.Builder(this,CHANNEL)
             .setSmallIcon(R.drawable.ic_session)
             .setLargeIcon(BitmapFactory.decodeResource(getResources(),R.drawable.logo))
@@ -63,7 +70,7 @@ public final class SessionService extends Service {
     }
     public void onCreate(){super.onCreate();channel(this);}
     public IBinder onBind(Intent intent){
-        sessions.add(intent.getAction());
+        if(!"view".equals(intent.getAction()))sessions.add(intent.getAction());
         refresh();
         return binder;
     }
@@ -73,10 +80,221 @@ public final class SessionService extends Service {
         return true;
     }
     public void onRebind(Intent intent){
-        sessions.add(intent.getAction());
+        if(!"view".equals(intent.getAction()))sessions.add(intent.getAction());
         refresh();
     }
-    public void onDestroy(){
+    void aptState(String title,String detail,boolean done){
+        aptState(title,detail,done,"neutral");
+    }
+    void aptState(String title,String detail,boolean done,String result){
+        ui.post(()->{
+            if(!active)return;
+            lastStatus="aptStatus("+org.json.JSONObject.quote(title)+","+org.json.JSONObject.quote(detail)+","+done+","+org.json.JSONObject.quote(result)+")";
+            if(view!=null)view.show(lastStatus);
+            if(done){
+                android.app.NotificationManager nm=getSystemService(android.app.NotificationManager.class);
+                if(!nm.areNotificationsEnabled())return;
+                android.content.Intent open=android.content.Intent.makeMainActivity(new android.content.ComponentName(this,Launcher.class))
+                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK|android.content.Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+                android.app.PendingIntent intent=android.app.PendingIntent.getActivity(this,38,open,android.app.PendingIntent.FLAG_IMMUTABLE|android.app.PendingIntent.FLAG_UPDATE_CURRENT);
+                try{
+                    nm.notify(38,new android.app.Notification.Builder(this,SessionService.CHANNEL)
+                        .setSmallIcon(R.drawable.ic_session).setContentTitle(title).setContentText(detail)
+                        .setContentIntent(intent).setAutoCancel(true).setTimeoutAfter(300000).build());
+                }catch(SecurityException ignored){}
+            }else getSystemService(android.app.NotificationManager.class).cancel(38);
+        });
+    }
+    // The Activity can be destroyed while the child is still using its PTY.
+    // Keep a rolling history and only one unacknowledged frame in WebView.
+    private final Handler ui=new Handler(Looper.getMainLooper());
+    private volatile Main view;
+    private AptMonitor monitor;
+    private String lastStatus;
+    volatile boolean active;
+    private boolean destroyed, toolsSession;
+    private final byte[] history=new byte[256*1024];
+    private long written,cursor;
+    private boolean queued,inFlight,ended;
+    private int sequence, generation;
+    private int cols,rows,fd=-1;
+    private InputStream input;
+    private volatile OutputStream output;
+    private final ThreadPoolExecutor writer=new ThreadPoolExecutor(1,1,0,TimeUnit.MILLISECONDS,new ArrayBlockingQueue<Runnable>(128));
+
+    @Override public int onStartCommand(Intent intent,int flags,int id){
+        if(!active)stopSelf(id);
+        return START_NOT_STICKY;
+    }
+    boolean busy(){return monitor!=null && monitor.busy();}
+    synchronized void attach(Main activity,int c,int r,boolean tools){
+        if(destroyed || view==activity)return;
+        if(view!=null && !view.isFinishing())view.finish();
+        view=activity;
+        cols=c; rows=r;
+        inFlight=false;
+        if(!active){
+            try{
+                System.loadLibrary("pty");
+                active=true;
+                toolsSession=tools;
+                written=0;
+                ended=false;
+                lastStatus=null;
+                startService(new Intent(this,SessionService.class));
+                refresh();
+                try{
+                    System.loadLibrary("aptcheck");
+                    monitor=new AptMonitor(this);
+                    if(tools)monitor.markStarting();
+                    monitor.start();
+                }catch(LinkageError err){android.util.Log.w("Ivory","Monitor no disponible",err);}
+                final int id=++generation;
+                new Thread(()->readSession(id,tools),"pty-reader").start();
+            }catch(Throwable failure){
+                release();
+                activity.fail(failure.toString());
+                return;
+            }
+        }else{
+            size(activity,c,r);
+            if(tools && !toolsSession)android.widget.Toast.makeText(this,
+                "Sesión recuperada. Para instalar, vuelve a Bash y escribe ubuntu --tools.",android.widget.Toast.LENGTH_LONG).show();
+        }
+        cursor=Math.max(0,written-history.length);
+        if(fd>=0)ready(generation);
+    }
+    private synchronized void ready(int id){
+        if(id!=generation || view==null || !active)return;
+        view.show("ready()");
+        if(lastStatus!=null)view.show(lastStatus);
+        schedule();
+    }
+    synchronized void detach(Main activity){
+        if(view==activity){view=null;inFlight=false;}
+    }
+    synchronized void end(Main activity){
+        if(view!=activity || busy())return;
+        generation++;
+        detach(activity);
+        closePty();
+        release();
+    }
+    synchronized void size(Main activity,int c,int r){
+        if(view!=activity)return;
+        cols=c;rows=r;
+        if(fd>=0)Main.resize(fd,c,r);
+    }
+    void send(Main activity,String text){
+        OutputStream stream=output;
+        if(activity!=view || stream==null || text.isEmpty())return;
+        try{
+            writer.execute(()->{
+                if(output!=stream)return;
+                try{stream.write(text.getBytes(java.nio.charset.StandardCharsets.UTF_8));}
+                catch(IOException ignored){}
+            });
+        }catch(RejectedExecutionException full){
+            ui.post(()->android.widget.Toast.makeText(this,"Entrada saturada. Revisa la línea antes de continuar.",android.widget.Toast.LENGTH_SHORT).show());
+        }
+    }
+    private synchronized void record(int id,byte[] block,int count){
+        if(id!=generation)return;
+        int offset=(int)(written%history.length);
+        int part=Math.min(count,history.length-offset);
+        System.arraycopy(block,0,history,offset,part);
+        System.arraycopy(block,part,history,0,count-part);
+        written+=count;
+        schedule();
+    }
+    private synchronized void schedule(){
+        if(view==null || inFlight || queued || destroyed)return;
+        queued=true;
+        ui.post(this::deliver);
+    }
+    private synchronized void deliver(){
+        queued=false;
+        if(view==null || destroyed || inFlight)return;
+        boolean skipped=cursor<written-history.length;
+        if(skipped)cursor=written-history.length;
+        int len=(int)Math.min(24576,written-cursor);
+        if(len==0){
+            if(ended){view.show("ended()");ended=false;}
+            return;
+        }
+        int offset=(int)(cursor%history.length);
+        len=Math.min(len,history.length-offset);
+        String data=Base64.encodeToString(history,offset,len,Base64.NO_WRAP);
+        cursor+=len;
+        inFlight=true;
+        if(skipped)view.show("term.writeln('\\r\\n[Salida anterior omitida]')");
+        view.show("feed('"+data+"',"+(++sequence)+")");
+    }
+    synchronized void ack(Main activity,int seq){
+        if(view!=activity || seq!=sequence || !inFlight)return;
+        inFlight=false;
+        schedule();
+    }
+    private void readSession(int id,boolean tools){
+        int pid=0;
+        String error=null;
+        try{
+            InputStream source;
+            synchronized(this){
+                if(id!=generation)return;
+                long session=Main.start(cols,rows,tools);
+                if(session<0)throw new IOException("PTY "+session);
+                pid=(int)(session>>32);
+                fd=(int)session;
+                ParcelFileDescriptor p=ParcelFileDescriptor.adoptFd(fd);
+                input=source=new ParcelFileDescriptor.AutoCloseInputStream(p);
+                output=new ParcelFileDescriptor.AutoCloseOutputStream(ParcelFileDescriptor.dup(p.getFileDescriptor()));
+                ui.post(()->ready(id));
+            }
+            byte[] buf=new byte[8192];
+            int n;
+            while((n=source.read(buf))>0)record(id,buf,n);
+        }catch(Throwable e){
+            // A Linux PTY commonly reports EIO when the slave closes.
+            if(!(e instanceof IOException) || !(e.getCause() instanceof android.system.ErrnoException)
+                || ((android.system.ErrnoException)e.getCause()).errno!=android.system.OsConstants.EIO)error=e.toString();
+        }finally{
+            synchronized(this){if(id==generation)closePty();}
+            if(pid>0){
+                int code=Main.reap(pid);
+                if(code<0)error="Error al esperar a Bash · errno "+(-code);
+                else if(code!=0)error="Bash terminó con estado "+code;
+            }
+            final String result=error;
+            ui.post(()->finished(id,result));
+        }
+    }
+    private synchronized void finished(int id,String error){
+        if(destroyed || id!=generation)return;
+        release();
+        if(error!=null && view!=null)view.fail(error);
+        else{ended=true;schedule();}
+    }
+    private void closePty(){
+        fd=-1;
+        try{if(output!=null)output.close();}catch(IOException ignored){}
+        try{if(input!=null)input.close();}catch(IOException ignored){}
+        output=null;input=null;
+    }
+    private void release(){
+        active=false;
+        if(monitor!=null){monitor.stop();monitor=null;}
+        refresh();
+        stopSelf();
+    }
+    public synchronized void onDestroy(){
+        destroyed=true;
+        generation++;
+        view=null;
+        active=false;
+        if(monitor!=null)monitor.stop();
+        closePty();
+        writer.shutdownNow();
         stopForeground(STOP_FOREGROUND_REMOVE);
         super.onDestroy();
     }

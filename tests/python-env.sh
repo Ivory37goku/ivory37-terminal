@@ -9,3 +9,11 @@ test -f "$tmp/env/.ready"
 for command in pip pip3; do
     "$tmp/env/bin/$command" --version
 done
+# A broken pip entry point must not leave the environment marked ready.
+printf '%s\n' '#!/bin/sh' 'exit 42' > "$tmp/env/bin/pip3"
+if bash "$tmp/setup"; then exit 1; fi
+test ! -e "$tmp/env/.ready"
+mv "$tmp/env/bin/pip3" "$tmp/broken"
+bash "$tmp/setup"
+test -x "$tmp/env/bin/pip3"
+test -f "$tmp/env/.ready"

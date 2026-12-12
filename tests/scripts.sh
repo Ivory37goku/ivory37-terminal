@@ -11,8 +11,13 @@ export PREFIX="$tmp/usr" HOME="$tmp/home"
 mkdir -p "$PREFIX/bin" "$tmp/ivory/noble/usr/bin" "$HOME"
 mkdir -p "$tmp/ivory/noble/opt/ivory-python/bin"
 touch "$tmp/ivory/noble/opt/ivory-python/.ready"
+for exe in pip pip3 python; do
+    printf '%s\n' '#!/bin/sh' 'exit 0' > "$tmp/ivory/noble/opt/ivory-python/bin/$exe"
+    chmod +x "$tmp/ivory/noble/opt/ivory-python/bin/$exe"
+done
 touch "$tmp/ivory/noble/opt/ivory-python/bin/python3"
 chmod +x "$tmp/ivory/noble/opt/ivory-python/bin/python3"
+cp "$tmp/ivory/noble/opt/ivory-python/bin/pip3" "$tmp/ivory/noble/usr/bin/pip3"
 touch "$tmp/ivory/noble/usr/bin/python3"
 chmod +x "$tmp/ivory/noble/usr/bin/python3"
 sed "s|/storage|$tmp/storage|g;1c#!/bin/bash" assets/ubuntu > "$PREFIX/bin/ubuntu"
@@ -42,6 +47,19 @@ grep -Fx -- "--cwd=$PWD" "$tmp/args"
 custom="$tmp/storage/emulated/0/Mis proyectos/á"
 mkdir -p "$custom"
 printf '%s\n' "$custom" > "$tmp/scripts-folder"
+# Changes in the picker must not redirect a command in an existing session.
+original=$PWD
+touch "$original/nombre.py" "$custom/nombre.py"
+python nombre.py > "$tmp/args"
+grep -Fx -- "--bind=$original:$original" "$tmp/args"
+grep -Fx -- "--cwd=$original" "$tmp/args"
+cd "$original/otra"
+python nombre.py > "$tmp/args"
+grep -Fx -- "--cwd=$original/otra" "$tmp/args"
+cd "$custom"
+if python nombre.py > "$tmp/args" 2>"$tmp/error"; then exit 1; fi
+grep -F 'carpeta de esta sesión' "$tmp/error"
+! grep -F -- '--cwd=' "$tmp/args"
 source "$tmp/profile"
 [[ $PWD == "$custom" ]]
 python nombre.py >"$tmp/args"

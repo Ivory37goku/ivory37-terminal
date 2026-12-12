@@ -6,13 +6,14 @@ if [[ -f $PREFIX/../scripts-folder ]] && IFS= read -r chosen < "$PREFIX/../scrip
     ivory_scripts=$chosen
 fi
 unset chosen
+# New settings apply only when the next session loads this profile.
+export IVORY_SESSION_DIR="$ivory_scripts"
 if [[ -d $ivory_scripts && -r $ivory_scripts && -x $ivory_scripts ]]; then
     cd -- "$ivory_scripts" || return
 else
     echo 'Carpeta QPython no disponible. Abre Guía y carpeta en la pantalla inicial.'
 fi
 python() {
-    if [[ $PWD == "$HOME" && -d $ivory_scripts ]]; then cd -- "$ivory_scripts" || return; fi
     BASH_ENV= "$PREFIX/bin/ubuntu" --python "$@"
 }
 

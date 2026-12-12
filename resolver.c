@@ -21,7 +21,7 @@ static int resolve(const char *name) {
 }
 int main(void) {
     int result = resolve("ports.ubuntu.com");
-    resolve("pypi.org");
-    resolve("files.pythonhosted.org");
+    result |= resolve("pypi.org");
+    result |= resolve("files.pythonhosted.org");
     return result;
 }

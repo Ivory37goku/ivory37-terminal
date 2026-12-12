@@ -37,6 +37,22 @@ for arg in "$@"; do
       target=$(readlink "$link")
       if [[ $target == *com.termux* ]]; then ln -sfn "${target//com.termux/com.ivry37}" "$link"; fi
     done < <(find "$tree" -type l -print0)
+    # Preserve the original list (including its conffile exclusions).
+    # Run inside the extracted tree, never hash the live installation.
+    if [[ -f $tree/DEBIAN/md5sums ]]; then
+      (
+        cd "$tree"
+        while IFS= read -r entry || [[ -n $entry ]]; do
+          path=${entry:34}
+          if [[ ! $entry =~ ^[[:xdigit:]]{32}[[:space:]][[:space:]] || -z $path || $path == /* || /$path/ == */../* || -L $path || ! -f $path ]]; then
+            echo "ivory-dpkg: entrada md5sums inválida" >&2
+            exit 2
+          fi
+          printf '%s\0' "$path"
+        done < DEBIAN/md5sums | xargs -0 -r md5sum -- > "$work/new-sums"
+        cat "$work/new-sums" > DEBIAN/md5sums
+      )
+    fi
     arg="$work/${#args[@]}.deb"
     dpkg-deb --root-owner-group -Znone -b "$tree" "$arg" >&2
     rm -rf "$tree"

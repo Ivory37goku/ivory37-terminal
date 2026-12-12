@@ -12,6 +12,7 @@ extern "C" {
     fn chdir(path: Str) -> i32;
     fn execve(path: Str, args: *const Str, env: *const Str) -> i32;
     fn _exit(code: i32) -> !;
+    fn __errno() -> *mut i32;
     fn waitpid(pid: i32, status: *mut i32, flags: i32) -> i32;
 }
 #[panic_handler]
@@ -31,7 +32,12 @@ pub unsafe extern "C" fn Java_com_ivry37_Main_resize(_: usize, _: usize, fd: i32
 #[no_mangle]
 pub unsafe extern "C" fn Java_com_ivry37_Main_reap(_: usize, _: usize, pid: i32) -> i32 {
     let mut status = 0;
-    waitpid(pid, &mut status, 0);
+    loop {
+        let result = waitpid(pid, &mut status, 0);
+        if result == pid { break; }
+        let errno = *__errno();
+        if result >= 0 || errno != 4 { return -errno; } // EINTR
+    }
     if status & 127 != 0 {
         128 + (status & 127)
     } else {
@@ -101,12 +107,12 @@ pub unsafe extern "C" fn Java_com_ivry37_Main_start(
             _exit(126)
         }
         for i in 0..3 {
-            dup2(slave, i);
+            if dup2(slave, i) < 0 { _exit(126) }
         }
         if slave > 2 {
             close(slave);
         }
-        chdir(s!("/data/data/com.ivry37/files/home"));
+        if chdir(s!("/data/data/com.ivry37/files/home")) < 0 { _exit(126) }
         execve(path, args.as_ptr(), env.as_ptr());
         _exit(127)
     }
