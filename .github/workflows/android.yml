@@ -23,5 +23,5 @@ jobs:
           BT="$ANDROID_HOME/build-tools/35.0.0" bash tests/check.sh
       - uses: actions/upload-artifact@v7.0.2
         with:
-          name: Ivory37-ARM64
-          path: Ivory37-Solo-1.12.apk
+          name: Termux-Ivory37-ARM64
+          path: Termux-Ivory37-1.13.apk

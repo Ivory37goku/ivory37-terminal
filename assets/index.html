@@ -2,6 +2,7 @@
 <html lang="es"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' file:; style-src 'self' 'unsafe-inline' file:; img-src 'self' file: data:">
+<title>Termux 工V龱尺ㄚ㇌7</title>
 <link rel="stylesheet" href="xterm.css">
 <style>
 *{box-sizing:border-box}
@@ -9,8 +10,9 @@ body{margin:0;background:#080d18;color:#e3edff;font:14px sans-serif;display:flex
 header,footer{background:#0f1729;padding:8px}
 header{display:flex;align-items:center;gap:9px;border-bottom:1px solid #25304a;background:linear-gradient(110deg,#142238,#12182e)}
 img{width:37px;border-radius:12px;border:1px solid #62ebff}
-strong{font-size:15px;white-space:nowrap}
-small{display:block;color:#a6b1cc;margin-top:3px;font:10px monospace}
+header div{min-width:0}header button,#status{flex-shrink:0}
+strong{color:#75efee;font-size:16px;overflow-wrap:anywhere}
+small{display:block;overflow-wrap:anywhere;color:#a6b1cc;margin-top:3px;font:10px monospace}
 #status{margin-left:auto;font:11px monospace;color:#58f8ce}
 main{flex:1;min-height:0;margin:7px 5px}
 footer{padding:5px;border-top:1px solid #25304a}
@@ -31,7 +33,7 @@ button:active,button[aria-pressed=true]{background:#71f3da;color:#081822}
 #aptPanel div{flex:1;min-width:0}#aptPanel small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #aptPanel button{width:34px;height:32px}
 </style>
-<header><img src="logo.png" alt=""><div><strong>Termux 工V龱尺ㄚ㇌7</strong><small id="dims">IVORY37 · 1.12</small></div><span id="status">INICIO</span><button id="tools" aria-label="Herramientas">⋯</button></header>
+<header><img src="logo.png" alt=""><div><strong>Termux 工V龱尺ㄚ㇌7</strong><small id="dims">Creador · 工V龱尺ㄚ㇌7</small></div><span id="status">INICIO</span><button id="tools" aria-label="Herramientas">⋯</button></header>
 <section id="menu" hidden>
 <button id="smaller">A −</button><button id="larger">A +</button><button id="keyboard">Teclado</button>
 <button id="copy">Copiar</button><button id="paste">Pegar</button><button id="clear">Limpiar</button>

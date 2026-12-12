@@ -98,7 +98,7 @@ public class Launcher extends Activity {
         box.setBackgroundColor(0xff090d18);
         box.setPadding(dp(14),dp(16),dp(14),dp(8));
         TextView title=new TextView(this);
-        title.setText("Termux 工V龱尺ㄚ㇌7   ·   1.12");
+        title.setText(getApplicationInfo().loadLabel(getPackageManager()));
         title.setTextSize(19);
         title.setTextColor(0xff5dffdb);
         LinearLayout banner=new LinearLayout(this);
@@ -107,7 +107,16 @@ public class Launcher extends Activity {
         logo.setImageDrawable(getApplicationInfo().loadIcon(getPackageManager()));
         banner.addView(logo,dp(42),dp(42));
         title.setPadding(dp(12),0,0,0);
-        banner.addView(title,new LinearLayout.LayoutParams(0,-2,1));
+        LinearLayout branding=new LinearLayout(this);
+        branding.setOrientation(LinearLayout.VERTICAL);
+        branding.addView(title);
+        TextView author=new TextView(this);
+        author.setText("Creador · 工V龱尺ㄚ㇌7  ·  1.13");
+        author.setTextSize(12);
+        author.setTextColor(0xffa6b1cc);
+        author.setPadding(dp(12),0,0,0);
+        branding.addView(author);
+        banner.addView(branding,new LinearLayout.LayoutParams(0,-2,1));
         ImageButton notifications=new ImageButton(this);
         notifications.setImageResource(R.drawable.ic_session);
         notifications.setColorFilter(0xff75efee);

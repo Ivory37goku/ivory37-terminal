@@ -13,7 +13,7 @@ public final class SessionService extends Service {
     private final IBinder binder=new Binder();
 
     static void channel(Context context){
-        NotificationChannel c=new NotificationChannel(CHANNEL,"Terminal activa",NotificationManager.IMPORTANCE_LOW);
+        NotificationChannel c=new NotificationChannel(CHANNEL,"Termux 工V龱尺ㄚ㇌7 · Sesión activa",NotificationManager.IMPORTANCE_LOW);
         c.setDescription("Permite volver a la sesión en curso.");
         c.setShowBadge(false);
         c.setSound(null,null);

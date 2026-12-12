@@ -1,18 +1,18 @@
-<p align="center"><img src="assets/logo.png" width="92" alt="Logo de Ivory37"></p>
+<p align="center"><img src="assets/logo.png" width="92" alt="Logo de Termux 工V龱尺ㄚ㇌7"></p>
 
-# Ivory37 Terminal
+# Termux 工V龱尺ㄚ㇌7
 
 **Terminal para Android ARM64 con Bash y Ubuntu 24.04 LTS.** Creada por **工V龱尺ㄚ㇌7**.
 
 [![Android ARM64](https://github.com/Ivory37goku/ivory37-terminal/actions/workflows/android.yml/badge.svg)](https://github.com/Ivory37goku/ivory37-terminal/actions/workflows/android.yml)
 
-La versión 1.12 incluye la imagen de Ubuntu en la APK. Puedes abrir una sesión de Linux sin descargar una distribución desde la terminal. La instalación utiliza el identificador `com.ivry37` y puede convivir con Termux oficial. Este proyecto es independiente de Termux y Canonical.
+La versión 1.13 incluye la imagen de Ubuntu en la APK. Puedes abrir una sesión de Linux sin descargar una distribución desde la terminal. La instalación utiliza el identificador `com.ivry37` y puede convivir con Termux oficial. Este proyecto es independiente de Termux y Canonical.
 
 ## Primer inicio
 
 Necesitas Android 8 o posterior, procesador ARM64, el perfil principal de Android y WebView actualizado. Reserva al menos 1 GB libre y más espacio si vas a instalar paquetes de desarrollo.
 
-1. Descarga [Ivory37-Solo-1.12.apk](https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.12/Ivory37-Solo-1.12.apk) y ábrela desde Descargas. Si Android lo pide, permite instalar desde esa fuente. Puedes revocar ese permiso después. Para actualizar desde la 1.11 firmada, espera a que termine APT y conserva la instalación.
+1. Descarga [Termux-Ivory37-1.13.apk](https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.13/Termux-Ivory37-1.13.apk) y ábrela desde Descargas. Si Android lo pide, permite instalar desde esa fuente. Puedes revocar ese permiso después. Para actualizar desde la 1.12 firmada, espera a que termine APT y conserva la instalación.
 2. En **Guía y carpeta**, pulsa **Preparar carpeta**. Android puede pedir acceso al almacenamiento compartido completo. Es opcional. Si lo omites, seguirás en la carpeta privada. Ejecuta solo scripts de confianza.
 3. Guarda tu archivo en `/storage/emulated/0/Download/QPython/scripts3`. La app usa esa carpeta si tiene acceso y la crea si falta al pulsar **Preparar carpeta**.
 4. Si necesitas Python, conéctate a internet y pulsa **Instalar herramientas que faltan**. Mantén la app abierta hasta ver **Herramientas verificadas**. Si ya las tienes, pulsa **Abrir terminal completa**.
@@ -20,9 +20,9 @@ Necesitas Android 8 o posterior, procesador ARM64, el perfil principal de Androi
 
 Escribe `ubuntu` desde Bash para abrir Linux. Con `exit` vuelves a Bash. Los archivos de Ubuntu se conservan entre sesiones. Haz una copia de seguridad antes de borrar los datos o desinstalar la app.
 
-> **Firma de prueba.** Actions genera una clave efímera en cada ejecución. Una APK firmada con otra clave no puede actualizar tu instalación. Si ya tienes Ivory37, conserva tu instalación hasta disponer de una actualización firmada con tu misma clave.
+> **Firma de prueba.** Actions genera una clave efímera en cada ejecución. Una APK firmada con otra clave no puede actualizar tu instalación. Si ya tienes Termux 工V龱尺ㄚ㇌7, conserva tu instalación hasta disponer de una actualización firmada con tu misma clave.
 
-## Seguimiento automático en la versión 1.12
+## Seguimiento automático en la versión 1.13
 
 Al abrir la terminal completa, el monitor consulta cada tres segundos los bloqueos de APT y dpkg en Ubuntu. Muestra el PID y el último paquete que aparece en el registro. Tras tres lecturas sin bloqueos envía un aviso silencioso si Android permite las notificaciones. Comprueba el resultado en la consola porque una operación fallida también libera los bloqueos. El seguimiento dura mientras la sesión completa siga abierta. Las tareas muy breves pueden pasar entre dos lecturas.
 
@@ -62,7 +62,7 @@ bash build.sh
 bash tests/check.sh
 ```
 
-El resultado es `Ivory37-Solo-1.12.apk`. El script genera una clave local de desarrollo en `private.jks` si falta. No publiques esa clave. Para repetir la compilación local con la misma firma, consérvala en un lugar privado. La contraseña de prueba que contiene el script no sirve para producción.
+El resultado es `Termux-Ivory37-1.13.apk`. El script genera una clave local de desarrollo en `private.jks` si falta. No publiques esa clave. Para repetir la compilación local con la misma firma, consérvala en un lugar privado. La contraseña de prueba que contiene el script no sirve para producción.
 
 ## Arquitectura
 

@@ -3,13 +3,14 @@ set -euo pipefail
 python3 tests/locks.py
 python3 tests/tools.py
 bash tests/scripts.sh
-apk=Ivory37-Solo-1.12.apk
+apk=Termux-Ivory37-1.13.apk
 for script in build.sh native.sh runtime/*.sh assets/scripts.sh assets/ubuntu assets/dev-tools assets/reparar-ubuntu ivory-dpkg; do
     bash -n "$script"
 done
 "$BT/apksigner" verify "$apk"
 "$BT/aapt" dump badging "$apk" >out/badging.txt
-grep -F "package: name='com.ivry37' versionCode='13' versionName='1.12'" out/badging.txt
+grep -F "package: name='com.ivry37' versionCode='14' versionName='1.13'" out/badging.txt
+grep -F "application-label:'Termux 工V龱尺ㄚ㇌7'" out/badging.txt
 grep -F "native-code: 'arm64-v8a'" out/badging.txt
 python3 - "$apk" <<'PY'
 from zipfile import ZipFile
