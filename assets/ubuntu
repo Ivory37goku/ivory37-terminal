@@ -30,7 +30,12 @@ install_root(){
     rm -f -- "$archive"
     echo 'Imagen preparada.'
 }
-scripts=/storage/emulated/0/Download/QPython/scripts3
+scripts=/storage/emulated/0/qpython/scripts3
+if [[ -f $PREFIX/../scripts-folder ]] && IFS= read -r chosen < "$PREFIX/../scripts-folder" &&
+   [[ $chosen =~ ^/storage/(emulated/0|[[:xdigit:]]{4}-[[:xdigit:]]{4})/[^:]+$ && /$chosen/ != */../* ]]; then
+    scripts=$chosen
+fi
+unset chosen
 work=/root
 mounts=()
 use_scripts(){
@@ -119,18 +124,9 @@ case "${1:-}" in
         mkdir -p "$root/usr/local/bin"
         ln -s ../../bin/python3 "$root/usr/local/bin/python"
     fi
-    selected=
-    if [[ -f $base/selected-name ]]; then IFS= read -r selected < "$base/selected-name" || selected=; fi
-    if [[ $selected == *.py && $selected != */* ]]; then
-        if [[ $work == /root ]]; then
-            echo 'La carpeta QPython ya no está disponible. Vuelve a Guía y carpeta.'
-            exit 1
-        fi
-        if (boot /usr/bin/python3 -I -S -c 'import sys; open(sys.argv[1],"rb").read(1)' "./${selected##*/}"); then
-            printf 'Ubuntu puede leer el archivo. Para ejecutarlo escribe python %q\n' "${selected##*/}"
-        else
-            echo 'Ubuntu no pudo leer el archivo. Comprueba Python y vuelve a elegir el script desde la guía.'
-        fi
+    if [[ $work == /root ]]; then
+        echo 'Carpeta no disponible. Vuelve a Guía y carpeta.'
+        exit 1
     fi
     echo 'Para volver a la terminal escribe exit.'
     printf '\033]2;ivory-ubuntu\007'

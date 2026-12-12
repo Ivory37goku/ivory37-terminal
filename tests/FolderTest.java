@@ -4,16 +4,18 @@ import java.nio.file.*;
 
 public class FolderTest {
     public static void main(String[] args) throws Exception {
-        Path dir=Paths.get(args[0],"QPython","scripts3");
+        Path dir=Paths.get(args[0],"qpython","scripts3");
         assert ScriptFolder.check(dir.toFile());
         assert !ScriptFolder.validName("../script.py");
         assert !ScriptFolder.validName("-c.py");
         assert ScriptFolder.validName("mi script.py");
-        Path script=ScriptFolder.importFile(dir.toFile(),"Pipwolf.py",new java.io.ByteArrayInputStream(new byte[]{42})).toPath();
-        try{
-            ScriptFolder.importFile(dir.toFile(),"Pipwolf.py",new java.io.ByteArrayInputStream(new byte[]{0}));
-            throw new AssertionError("Se sobrescribió un archivo");
-        }catch(FileAlreadyExistsException expected){}
+        assert ScriptFolder.resolve("primary:qpython/scripts3").getPath().equals("/storage/emulated/0/qpython/scripts3");
+        assert ScriptFolder.resolve("primary:Mis scripts/á").getName().equals("á");
+        assert ScriptFolder.validPath("/storage/ABCD-1234/Proyectos");
+        assert !ScriptFolder.validPath("/storage/emulated/0/../private");
+        assert !ScriptFolder.validPath("/storage/emulated/0/bad\nname");
+        assert !ScriptFolder.validPath("/storage/emulated/0/");
+        Path script=Files.write(dir.resolve("Pipwolf.py"),new byte[]{42});
         assert ScriptFolder.check(dir.toFile());
         assert !ScriptFolder.check(script.toFile());
         assert dir.toFile().list().length==1;

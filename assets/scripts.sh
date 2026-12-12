@@ -1,6 +1,11 @@
 # Loaded by the login shell and the launcher's basic console.
 unset BASH_ENV
-ivory_scripts=/storage/emulated/0/Download/QPython/scripts3
+ivory_scripts=/storage/emulated/0/qpython/scripts3
+if [[ -f $PREFIX/../scripts-folder ]] && IFS= read -r chosen < "$PREFIX/../scripts-folder" &&
+   [[ $chosen =~ ^/storage/(emulated/0|[[:xdigit:]]{4}-[[:xdigit:]]{4})/[^:]+$ && /$chosen/ != */../* ]]; then
+    ivory_scripts=$chosen
+fi
+unset chosen
 if [[ -d $ivory_scripts && -r $ivory_scripts && -x $ivory_scripts ]]; then
     cd -- "$ivory_scripts" || return
 else
