@@ -13,15 +13,16 @@ cp node_modules/@xterm/{xterm/lib/xterm.js,xterm/css/xterm.css,addon-fit/lib/add
 cat node_modules/@xterm/*/LICENSE > assets/LICENSES.txt
 mkdir -p out/classes
 bash native.sh
+"$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang" -shared -fPIC -Wall -Werror -O2 -Wl,-z,max-page-size=16384 apt_lock.c -o out/lib/arm64-v8a/libaptcheck.so
 "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang" -Wall -Werror -O2 -Wl,-z,max-page-size=16384 resolver.c -o assets/ivory-resolve
 aapt2 compile --dir res -o out/res.zip
 aapt2 link --java out -I "$JAR" --manifest AndroidManifest.xml -A assets -0 zip -0 xz -o out/base.apk out/res.zip
-javac -encoding UTF-8 --release 8 -classpath "$JAR" -d out/classes Main.java Launcher.java Bootstrap.java SessionService.java out/com/ivry37/R.java
+javac -encoding UTF-8 --release 8 -classpath "$JAR" -d out/classes AptMonitor.java Main.java Launcher.java Bootstrap.java SessionService.java out/com/ivry37/R.java
 d8 --min-api 26 --lib "$JAR" --output out out/classes/com/ivry37/*.class
 (cd out && zip -q base.apk classes.dex lib/*/*.so)
 zipalign -f 4 out/base.apk out/aligned.apk
 if ! test -f private.jks; then
  keytool -genkeypair -keystore private.jks -storepass android -keypass android -alias ivory -keyalg RSA -keysize 3072 -validity 10000 -dname CN=Ivory37
 fi
-apksigner sign --ks private.jks --ks-pass pass:android --out Ivory37-Solo-1.8.apk out/aligned.apk
-apksigner verify --verbose Ivory37-Solo-1.8.apk
+apksigner sign --ks private.jks --ks-pass pass:android --out Ivory37-Solo-1.9.apk out/aligned.apk
+apksigner verify --verbose Ivory37-Solo-1.9.apk

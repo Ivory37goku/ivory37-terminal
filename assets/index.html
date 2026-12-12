@@ -27,13 +27,17 @@ header button{width:38px;height:37px;color:#75efee;font-size:19px}
 button:active,button[aria-pressed=true]{background:#71f3da;color:#081822}
 @media(max-height:460px){header{padding:4px 8px}img{width:32px}button{height:36px}main{margin:3px 4px}#menu{top:46px}}
 @media(max-width:350px){strong{font-size:13px}header{gap:5px}button{font-size:11px}}
+#aptPanel{display:flex;align-items:center;padding:6px 10px;gap:6px;color:#ffd2a0;background:#241d29;font:12px monospace}
+#aptPanel div{flex:1;min-width:0}#aptPanel small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#aptPanel button{width:34px;height:32px}
 </style>
-<header><img src="logo.png" alt=""><div><strong>Termux 工V龱尺ㄚ㇌7</strong><small id="dims">IVORY37 · 1.8</small></div><span id="status">INICIO</span><button id="tools" aria-label="Herramientas">⋯</button></header>
+<header><img src="logo.png" alt=""><div><strong>Termux 工V龱尺ㄚ㇌7</strong><small id="dims">IVORY37 · 1.9</small></div><span id="status">INICIO</span><button id="tools" aria-label="Herramientas">⋯</button></header>
 <section id="menu" hidden>
 <button id="smaller">A −</button><button id="larger">A +</button><button id="keyboard">Teclado</button>
 <button id="copy">Copiar</button><button id="paste">Pegar</button><button id="clear">Limpiar</button>
 <button class="accent" id="repair">Comprobar</button><button class="accent" id="ubuntu">Ubuntu</button><button id="report">Ver registro</button>
 <button id="update" style="grid-column:span 3">Actualizar índices de Ubuntu</button></section>
+<aside id="aptPanel" hidden><div><b id="aptTitle"></b><small id="aptDetail"></small></div><button id="aptHide" aria-label="Ocultar aviso">×</button></aside>
 <main></main><footer><div id="extra" class="keys" hidden></div><div class="keys" id="keys"></div></footer>
 <script src="xterm.js"></script><script src="addon-fit.js"></script>
 <script>
@@ -55,6 +59,21 @@ term.onTitleChange(title=>{
  $('report').textContent=guest?'Ver versión':'Ver registro'
 })
 function layout(){fit.fit();$('dims').textContent='Creador · 工V龱尺ㄚ㇌7  /  '+term.cols+' × '+term.rows;Shell.size(term.cols,term.rows)}
+let hiddenBusy=false
+function aptStatus(title,detail,done){
+ if(done)hiddenBusy=false
+ $('aptTitle').textContent=title
+ $('aptDetail').textContent=detail||'Esperando actividad de dpkg'
+ $('aptPanel').style.color=done?'#5dffdb':'#ffd2a0'
+ $('aptPanel').hidden=hiddenBusy
+ $('aptPanel').dataset.done=String(done)
+ layout()
+}
+$('aptHide').onclick=()=>{
+ hiddenBusy=$('aptPanel').dataset.done!=='true'
+ $('aptPanel').hidden=true
+ layout()
+}
 function ready(){state.textContent='● BASH';term.clear();layout();term.focus()}
 function ended(){state.textContent='FIN';term.writeln('\r\nSesión cerrada. Vuelve atrás para abrir otra.')}
 function feed(data){term.write(Uint8Array.from(atob(data),c=>c.charCodeAt(0)))}

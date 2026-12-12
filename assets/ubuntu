@@ -62,7 +62,13 @@ chmod 600 "$log"
 case "${1:-}" in
   --check) exit 0;;
   --update) (boot /usr/bin/apt-get update) 2>&1 | tee -a "$log";;
-  '')
+  ''|--tools)
+    if [[ ${1:-} == --tools ]]; then
+        echo 'Preparando herramientas…'
+        if ! (boot /bin/bash -s < "$base/dev-tools") 2>&1 | tee -a "$log"; then
+            echo 'La preparación no terminó. Consulta las últimas líneas del registro desde Bash.'
+        fi
+    fi
     # Ubuntu checks supplementary Android GIDs for a sudo hint, even for guest root.
     if [[ ! -e "$root/root/.hushlogin" && ! -L "$root/root/.hushlogin" ]]; then
         (set -C; : > "$root/root/.hushlogin")
@@ -72,5 +78,5 @@ case "${1:-}" in
     trap "printf '\\033]2;ivory-bash\\007'" EXIT
     (boot /bin/bash --login -i)
     ;;
-  *) echo 'Uso: ubuntu [--check | --update]' >&2; exit 2;;
+  *) echo 'Uso: ubuntu [--check | --update | --tools]' >&2; exit 2;;
 esac

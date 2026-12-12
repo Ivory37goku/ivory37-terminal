@@ -6,7 +6,7 @@
 
 [![Android ARM64](https://github.com/Ivory37goku/ivory37-terminal/actions/workflows/android.yml/badge.svg)](https://github.com/Ivory37goku/ivory37-terminal/actions/workflows/android.yml)
 
-La versión 1.8 incluye la imagen de Ubuntu en la APK. Puedes abrir una sesión de Linux sin descargar una distribución desde la terminal. La instalación utiliza el identificador `com.ivry37` y puede convivir con Termux oficial. Este proyecto es independiente de Termux y Canonical.
+La versión 1.9 incluye la imagen de Ubuntu en la APK. Puedes abrir una sesión de Linux sin descargar una distribución desde la terminal. La instalación utiliza el identificador `com.ivry37` y puede convivir con Termux oficial. Este proyecto es independiente de Termux y Canonical.
 
 ## Primer inicio
 
@@ -27,6 +27,12 @@ Con `exit` vuelves a Bash. Los archivos de Ubuntu se conservan entre sesiones. H
 
 > **Firma de prueba.** Actions genera una clave efímera en cada ejecución. Una APK firmada con otra clave no puede actualizar tu instalación. Si ya tienes Ivory37, conserva tu instalación hasta disponer de una actualización firmada con tu misma clave.
 
+## Seguimiento automático en la versión 1.9
+
+Al abrir la terminal completa, el monitor consulta cada tres segundos los bloqueos de APT y dpkg en Ubuntu. Muestra el PID y el último paquete que aparece en el registro. Tras tres lecturas sin bloqueos envía un aviso silencioso si Android permite las notificaciones. Comprueba el resultado en la consola porque una operación fallida también libera los bloqueos. El seguimiento dura mientras la sesión completa siga abierta. Las tareas muy breves pueden pasar entre dos lecturas.
+
+**Instalar herramientas que faltan** inicia Ubuntu, consulta el estado de Git, curl, wget, nano, Python 3, pip, Node.js, npm y build-essential, y solicita únicamente los paquetes pendientes con sus dependencias. Si ya están instalados se omite la descarga de índices. Desde Bash puedes iniciar el mismo proceso con `ubuntu --tools`. Al terminar se abre la consola de Ubuntu. No cierres la app ni instales una actualización de Android mientras trabaja APT.
+
 ## Controles
 
 | Control | Función |
@@ -43,7 +49,7 @@ Los accesos del menú escriben el comando en la terminal. Revísalo y pulsa Intr
 
 Desde Bash, `ubuntu --check` comprueba la instalación y `ubuntu --update` actualiza los índices. Consulta las últimas líneas con `tail -n 25 ~/ivory-ubuntu.log`. Si cambias de red, vuelve a abrir la terminal para renovar la información DNS.
 
-Si APT muestra `Waiting for cache lock`, puede haber otra instalación en marcha. Dentro de Ubuntu usa `tail -f /var/log/apt/term.log` para observarla. Pulsa CTRL+C para salir del seguimiento. Evita borrar los archivos de bloqueo o iniciar otra instalación en paralelo.
+Si APT muestra `Waiting for cache lock`, puede haber otra instalación en marcha. Dentro de Ubuntu usa `tail -n 10 /var/log/apt/term.log` para observarla. Evita borrar los archivos de bloqueo o iniciar otra instalación en paralelo.
 
 ## Compilar en Linux x86_64
 
@@ -61,7 +67,7 @@ bash build.sh
 bash tests/check.sh
 ```
 
-El resultado es `Ivory37-Solo-1.8.apk`. El script genera una clave local de desarrollo en `private.jks` si falta. No publiques esa clave. Para repetir la compilación local con la misma firma, consérvala en un lugar privado. La contraseña de prueba que contiene el script no sirve para producción.
+El resultado es `Ivory37-Solo-1.9.apk`. El script genera una clave local de desarrollo en `private.jks` si falta. No publiques esa clave. Para repetir la compilación local con la misma firma, consérvala en un lugar privado. La contraseña de prueba que contiene el script no sirve para producción.
 
 ## Arquitectura
 

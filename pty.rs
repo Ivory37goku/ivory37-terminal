@@ -39,7 +39,13 @@ pub unsafe extern "C" fn Java_com_ivry37_Main_reap(_: usize, _: usize, pid: i32)
     }
 }
 #[no_mangle]
-pub unsafe extern "C" fn Java_com_ivry37_Main_start(_: usize, _: usize, c: i32, r: i32) -> i64 {
+pub unsafe extern "C" fn Java_com_ivry37_Main_start(
+    _: usize,
+    _: usize,
+    c: i32,
+    r: i32,
+    tools: u8,
+) -> i64 {
     let fd = open(s!("/dev/ptmx"), 0x80102);
     if fd < 0 {
         return -1;
@@ -55,7 +61,16 @@ pub unsafe extern "C" fn Java_com_ivry37_Main_start(_: usize, _: usize, c: i32, 
     Java_com_ivry37_Main_resize(0, 0, fd, c, r);
     let path = s!("/data/data/com.ivry37/files/usr/bin/bash");
     let null = core::ptr::null();
-    let args = [path, s!("--login"), s!("-i"), null];
+    let args = if tools != 0 {
+        [
+            path,
+            s!("-c"),
+            s!("ubuntu --tools; exec bash --login -i"),
+            null,
+        ]
+    } else {
+        [path, s!("--login"), s!("-i"), null]
+    };
     let env = [
         s!("HOME=/data/data/com.ivry37/files/home"),
         s!("PREFIX=/data/data/com.ivry37/files/usr"),

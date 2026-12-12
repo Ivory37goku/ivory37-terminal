@@ -11,7 +11,35 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 public class Main extends Activity {
 
-    static native long start(int cols,int rows);
+    static native int lockOwner(int index);
+    private AptMonitor monitor;
+    void aptState(String title,String detail,boolean done){
+        runOnUiThread(()->{
+            if(stopped||isFinishing())return;
+            show("aptStatus("+org.json.JSONObject.quote(title)+","+org.json.JSONObject.quote(detail)+","+done+")");
+            if(done){
+                android.app.NotificationManager nm=getSystemService(android.app.NotificationManager.class);
+                if(!nm.areNotificationsEnabled())return;
+                android.content.Intent open=android.content.Intent.makeMainActivity(new android.content.ComponentName(this,Launcher.class))
+                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK|android.content.Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+                android.app.PendingIntent intent=android.app.PendingIntent.getActivity(this,38,open,android.app.PendingIntent.FLAG_IMMUTABLE|android.app.PendingIntent.FLAG_UPDATE_CURRENT);
+                try{
+                    nm.notify(38,new android.app.Notification.Builder(this,SessionService.CHANNEL)
+                        .setSmallIcon(R.drawable.ic_session).setContentTitle(title).setContentText(detail)
+                        .setContentIntent(intent).setAutoCancel(true).setTimeoutAfter(300000).build());
+                }catch(SecurityException ignored){}
+            }else getSystemService(android.app.NotificationManager.class).cancel(38);
+        });
+    }
+    @Override public void onBackPressed(){
+        if(monitor!=null && monitor.busy()){
+            new android.app.AlertDialog.Builder(this).setTitle("APT sigue ocupado")
+                .setMessage("Cerrar la terminal puede interrumpir la instalación. Puedes dejarla en segundo plano.")
+                .setPositiveButton("Segundo plano",(d,w)->moveTaskToBack(true))
+                .setNegativeButton("Continuar aquí",null).show();
+        }else super.onBackPressed();
+    }
+    static native long start(int cols,int rows,boolean tools);
     static native void resize(int fd,int cols,int rows);
     static native int reap(int pid);
     private final SessionService.Link notice=new SessionService.Link();
@@ -28,6 +56,11 @@ public class Main extends Activity {
         try {
             System.loadLibrary("pty");
             initTerminal();
+            try{
+                System.loadLibrary("aptcheck");
+                monitor=new AptMonitor(this);
+                monitor.start();
+            }catch(LinkageError e){android.util.Log.w("Ivory","Monitor no disponible",e);}
         } catch(Throwable e){ fail(e.toString()); }
     }
     void fail(String error){
@@ -112,7 +145,7 @@ public class Main extends Activity {
 
                 synchronized(this){
                     if(stopped)return;
-                    long session=start(c,r);
+                    long session=start(c,r,getIntent().getBooleanExtra("tools",false));
                     if(session<0)throw new IOException("PTY "+session);
                     pid=(int)(session>>32);
                     fd=(int)session;
@@ -150,5 +183,5 @@ public class Main extends Activity {
         try{if(input!=null)input.close();}catch(IOException ignored){}
         output=null;
     }
-    public void onDestroy(){stopped=true;notice.close(this);shutdown();if(web!=null){android.view.ViewGroup parent=(android.view.ViewGroup)web.getParent();if(parent!=null)parent.removeView(web);web.destroy();}super.onDestroy();}
+    public void onDestroy(){stopped=true;if(monitor!=null)monitor.stop();notice.close(this);shutdown();if(web!=null){android.view.ViewGroup parent=(android.view.ViewGroup)web.getParent();if(parent!=null)parent.removeView(web);web.destroy();}super.onDestroy();}
 }

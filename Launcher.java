@@ -30,9 +30,9 @@ public class Launcher extends Activity {
             scroll.post(()->scroll.fullScroll(View.FOCUS_DOWN));
         });
     }
-    private void openTerminal(){
+    private void openTerminal(boolean tools){
         try{
-            startActivityForResult(new Intent(this,Main.class),37);
+            startActivityForResult(new Intent(this,Main.class).putExtra("tools",tools),37);
         }catch(Exception e){append(e+"\n");basic();}
     }
     protected void onActivityResult(int request,int result,Intent data){
@@ -49,7 +49,7 @@ public class Launcher extends Activity {
         box.setBackgroundColor(0xff090d18);
         box.setPadding(dp(14),dp(16),dp(14),dp(8));
         TextView title=new TextView(this);
-        title.setText("Termux 工V龱尺ㄚ㇌7   ·   1.8");
+        title.setText("Termux 工V龱尺ㄚ㇌7   ·   1.9");
         title.setTextSize(19);
         title.setTextColor(0xff5dffdb);
         LinearLayout banner=new LinearLayout(this);
@@ -89,10 +89,22 @@ public class Launcher extends Activity {
         full.setBackground(surface);
         full.setAlpha(0.45f);
         full.setEnabled(false);
-        full.setOnClickListener(v->openTerminal());
+        full.setOnClickListener(v->openTerminal(false));
         LinearLayout.LayoutParams openParams=new LinearLayout.LayoutParams(-1,dp(50));
         openParams.setMargins(0,dp(14),0,dp(16));
         box.addView(full,openParams);
+        Button setup=new Button(this);
+        setup.setText("Instalar herramientas que faltan");
+        setup.setAllCaps(false);
+        setup.setEnabled(false);
+        setup.setOnClickListener(v->openTerminal(true));
+        box.addView(setup);
+        TextView info=new TextView(this);
+        info.setText("Git, Python, pip, Node.js, npm, curl, wget, nano y compiladores. Puede consumir datos móviles y espacio.");
+        info.setTextSize(12);
+        info.setTextColor(0xffa6b1cc);
+        info.setPadding(0,0,0,dp(12));
+        box.addView(info);
         TextView subtitle=new TextView(this);
         subtitle.setText("CONSOLA BÁSICA");
         subtitle.setTextColor(0xffb7a3ff);
@@ -148,6 +160,7 @@ public class Launcher extends Activity {
                     append("Verificando Ubuntu 24.04 ARM64…\n");
                     Bootstrap.offline(getFilesDir(),getAssets());
                     Bootstrap.network(this);
+                    runOnUiThread(()->setup.setEnabled(true));
                     append("Ubuntu disponible sin descarga. Escribe ubuntu en la terminal completa.\n");
                 } catch(Exception error){append("Ubuntu: "+error+"\n");}
                 runOnUiThread(()->{
