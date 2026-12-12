@@ -18,3 +18,5 @@ python() {
 
 python3() { python "$@"; }
 Python() { python "$@"; }
+pip() { python -Im pip "$@"; }
+pip3() { python -Im pip "$@"; }

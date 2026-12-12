@@ -9,6 +9,10 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 export PREFIX="$tmp/usr" HOME="$tmp/home"
 mkdir -p "$PREFIX/bin" "$tmp/ivory/noble/usr/bin" "$HOME"
+mkdir -p "$tmp/ivory/noble/opt/ivory-python/bin"
+touch "$tmp/ivory/noble/opt/ivory-python/.ready"
+touch "$tmp/ivory/noble/opt/ivory-python/bin/python3"
+chmod +x "$tmp/ivory/noble/opt/ivory-python/bin/python3"
 touch "$tmp/ivory/noble/usr/bin/python3"
 chmod +x "$tmp/ivory/noble/usr/bin/python3"
 sed "s|/storage|$tmp/storage|g;1c#!/bin/bash" assets/ubuntu > "$PREFIX/bin/ubuntu"
@@ -26,7 +30,7 @@ source "$tmp/profile"
 python 'mi archivo.py' 'a b' > "$tmp/args"
 grep -Fx -- "--bind=$PWD:$PWD" "$tmp/args"
 grep -Fx -- "--cwd=$PWD" "$tmp/args"
-[[ $(tail -3 "$tmp/args") == $'/usr/bin/python3\nmi archivo.py\na b' ]]
+[[ $(tail -3 "$tmp/args") == $'/opt/ivory-python/bin/python3\nmi archivo.py\na b' ]]
 mkdir "$PWD/otra"
 touch "$PWD/otra/Pipwolf.py"
 echo "$PWD/otra/Pipwolf.py" > "$tmp/ivory/selected-script"
@@ -43,3 +47,6 @@ source "$tmp/profile"
 python nombre.py >"$tmp/args"
 grep -Fx -- "--bind=$custom:$custom" "$tmp/args"
 grep -Fx -- "--cwd=$custom" "$tmp/args"
+pip install requests > "$tmp/args"
+grep -Fx -- "VIRTUAL_ENV=/opt/ivory-python" "$tmp/args"
+[[ $(tail -5 "$tmp/args") == $'/opt/ivory-python/bin/python3\n-Im\npip\ninstall\nrequests' ]]

@@ -1,0 +1,14 @@
+#!/bin/bash
+set -eu
+cd /root
+envdir=/opt/ivory-python
+/usr/bin/python3 -Im venv --without-pip --system-site-packages --copies "$envdir"
+"$envdir/bin/python3" -Ic 'import sys; assert sys.prefix != sys.base_prefix'
+# Ubuntu supplies the initial pip module. Upgrades live in the venv.
+for cmd in pip pip3; do
+    if [[ ! -e $envdir/bin/$cmd ]]; then
+        printf '%s\n' '#!/bin/sh' 'exec /opt/ivory-python/bin/python3 -Im pip "$@"' > "$envdir/bin/$cmd"
+        chmod 755 "$envdir/bin/$cmd"
+    fi
+done
+touch "$envdir/.ready"

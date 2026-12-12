@@ -2,8 +2,7 @@
 #include <arpa/inet.h>
 #include <netdb.h>
 #include <stdio.h>
-int main(void) {
-    const char *name = "ports.ubuntu.com";
+static int resolve(const char *name) {
     struct addrinfo hints = { .ai_family=AF_UNSPEC, .ai_socktype=SOCK_STREAM };
     struct addrinfo *all = NULL;
     if (getaddrinfo(name,NULL,&hints,&all)) return 1;
@@ -17,5 +16,12 @@ int main(void) {
         }
     }
     freeaddrinfo(all);
+    fflush(stdout);
     return count==0;
+}
+int main(void) {
+    int result = resolve("ports.ubuntu.com");
+    resolve("pypi.org");
+    resolve("files.pythonhosted.org");
+    return result;
 }

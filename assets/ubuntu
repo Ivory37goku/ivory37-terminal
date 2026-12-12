@@ -46,13 +46,29 @@ use_scripts(){
         case "$PWD/" in "$scripts/"*) work=$PWD;; esac
     fi
 }
+python_env=()
+venv=/opt/ivory-python
+activate_python(){
+    [[ -x "$root/usr/bin/python3" ]] || return 0
+    if [[ ! -f "$root$venv/.ready" || ! -x "$root$venv/bin/python3" ]]; then
+        (
+            exec 6>"$base/python.lock"
+            flock -w 120 6 || exit 1
+            if [[ ! -f "$root$venv/.ready" || ! -x "$root$venv/bin/python3" ]]; then
+                echo 'Preparando el entorno Python de Ubuntu…' >&2
+                boot /bin/bash -s < "$base/python-env"
+            fi
+        ) || { echo 'No se pudo preparar Python. Revisa el error anterior.' >&2; return 1; }
+    fi
+    python_env=("VIRTUAL_ENV=$venv" "PATH=$venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin")
+}
 boot(){
     unset LD_PRELOAD LD_LIBRARY_PATH
     exec "$base/proot" --kill-on-exit --link2symlink --sysvipc -L --rootfs="$root" --root-id --cwd="$work" "${mounts[@]}" \
       --bind=/dev --bind=/proc --bind=/sys --bind=/proc/self/fd:/dev/fd \
       --bind="$base/hosts:/etc/hosts" --bind="$root/run/ivory-shm:/dev/shm" --bind="$base/resolv.conf:/etc/resolv.conf" \
       /usr/bin/env -i HOME=/root USER=root LOGNAME=root SHELL=/bin/bash TERM="${TERM:-xterm-256color}" \
-      PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin TMPDIR=/tmp LANG=C.UTF-8 "$@"
+      PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin TMPDIR=/tmp LANG=C.UTF-8 "${python_env[@]}" "$@"
 }
 prepare(){
     exec 9>"$base/setup.lock"
@@ -90,12 +106,13 @@ if [[ ${1:-} == --python ]]; then
         echo 'Pulsa Instalar herramientas que faltan para preparar Python.' >&2
         exit 127
     fi
+    activate_python
     use_scripts
     if [[ $work == /root ]]; then
         echo 'Sin acceso a QPython. Abre Guía y carpeta en la pantalla inicial.' >&2
         exit 1
     fi
-    boot /usr/bin/python3 "$@"
+    boot "$venv/bin/python3" "$@"
 fi
 touch "$log"
 chmod 600 "$log"
@@ -106,7 +123,7 @@ case "${1:-}" in
   ''|--tools)
     if [[ ${1:-} == --tools ]]; then
         echo 'Preparando herramientas…'
-        if (boot /bin/bash -s < "$base/dev-tools") 2>&1 | tee -a "$log"; then
+        if (boot /bin/bash -s < "$base/dev-tools") 2>&1 | tee -a "$log" && activate_python; then
             tool_state ok
         else
             tool_state error
@@ -119,6 +136,7 @@ case "${1:-}" in
     if [[ ! -e "$root/root/.hushlogin" && ! -L "$root/root/.hushlogin" ]]; then
         (set -C; : > "$root/root/.hushlogin")
     fi
+    activate_python
     use_scripts
     if [[ ! -e "$root/usr/local/bin/python" && ! -L "$root/usr/local/bin/python" ]]; then
         mkdir -p "$root/usr/local/bin"
