@@ -1,0 +1,46 @@
+#!/data/data/com.ivry37/files/usr/bin/bash
+# APT verifies each original package before invoking this local adapter.
+set -euo pipefail
+export LC_ALL=C
+# APT can supply one directory of numbered symlinks instead of individual files.
+expanded=()
+while (($#)); do
+  case "$1" in
+    --recursive|-R)
+      shift
+      if [[ ! -d ${1:-} ]]; then echo "ivory-dpkg: falta el directorio de APT" >&2; exit 2; fi
+      batch=("$1"/*.deb)
+      if [[ ! -f ${batch[0]} ]]; then echo "ivory-dpkg: lote vacío en $1" >&2; exit 2; fi
+      expanded+=("${batch[@]}")
+      ;;
+    *) expanded+=("$1");;
+  esac
+  shift
+done
+set -- "${expanded[@]}"
+
+args=()
+work=
+trap 'if [[ -n "$work" ]]; then rm -rf "$work"; fi' EXIT
+for arg in "$@"; do
+  if [[ $arg == *.deb && -f $arg ]]; then
+    echo "Ivory · ${arg##*/}" >&2
+    if [[ -z $work ]]; then work=$(mktemp -d "$TMPDIR/ivory.XXXXXXXX"); fi
+    tree="$work/tree"
+    dpkg-deb -R "$arg" "$tree"
+    chmod 755 "$tree/DEBIAN"
+    if [[ -d $tree/data/data/com.termux ]]; then
+      mv "$tree/data/data/com.termux" "$tree/data/data/com.ivry37"
+    fi
+    find "$tree" -type f -exec sed -i 's|com\.termux|com.ivry37|g' {} +
+    while IFS= read -r -d '' link; do
+      target=$(readlink "$link")
+      if [[ $target == *com.termux* ]]; then ln -sfn "${target//com.termux/com.ivry37}" "$link"; fi
+    done < <(find "$tree" -type l -print0)
+    arg="$work/${#args[@]}.deb"
+    dpkg-deb --root-owner-group -Znone -b "$tree" "$arg" >&2
+    rm -rf "$tree"
+  fi
+  args+=("$arg")
+done
+dpkg "${args[@]}"

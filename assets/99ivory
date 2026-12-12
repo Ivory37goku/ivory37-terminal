@@ -1,0 +1,4 @@
+Dir::Bin::dpkg "/data/data/com.ivry37/files/usr/bin/ivory-dpkg";
+DPkg::Install::Recursive "false";
+DPkg::Install::Recursive::Force "true";
+DPkg::Install::Recursive::Minimum "1000000";

@@ -1,0 +1,17 @@
+private.jks
+*.apk*
+out/
+node_modules/
+assets/bootstrap.zip
+assets/xterm.*
+assets/addon-fit.js
+assets/LICENSES.txt
+original.zip
+*.jks
+*.keystore
+*.pem
+.env*
+*.idsig
+assets/ivory-*
+assets/noble.tar.xz
+__pycache__/

@@ -1,0 +1,76 @@
+#!/data/data/com.ivry37/files/usr/bin/bash
+set -euo pipefail
+base="${PREFIX:?}/../ivory"
+root="$base/noble"
+archive="$base/noble.tar.xz"
+log="$HOME/ivory-ubuntu.log"
+export PROOT_TMP_DIR="$PREFIX/tmp" PROOT_LOADER="$base/loader"
+install_root(){
+    if [[ -d "$root" ]]; then
+        [[ -x "$root/usr/bin/bash" && -x "$root/usr/bin/apt-get" ]] || {
+            echo 'La instalación existente está incompleta. Se conserva para recuperar tus archivos.'
+            return 1
+        }
+        return 0
+    fi
+    echo 'Ubuntu 24.04 LTS · Comprobando la imagen local…'
+    echo "91acaa786b8e2fbba56a9fd0f8a1188cee482b5c7baeed707b29ddaa9a294daa  $archive" | sha256sum -c -
+    echo 'Extrayendo Ubuntu. Mantén abierta la aplicación…'
+    stage=$(mktemp -d "$base/.noble.XXXXXXXX")
+    trap 'if [[ -n ${stage:-} ]]; then rm -rf -- "$stage"; fi' EXIT
+    tar -xJf "$archive" --no-same-owner --strip-components=1 --exclude='ubuntu-noble-aarch64/dev/*' -C "$stage"
+    [[ -x "$stage/usr/bin/bash" && -x "$stage/usr/bin/apt-get" && -f "$stage/usr/share/keyrings/ubuntu-archive-keyring.gpg" ]] || return 1
+    sed -i 's|http://ports.ubuntu.com|https://ports.ubuntu.com|g' "$stage/etc/apt/sources.list"
+    printf 'Acquire::Retries "2";\nAcquire::Languages "none";\nAcquire::https::Timeout "25";\nAPT::Update::Error-Mode "any";\n' > "$stage/etc/apt/apt.conf.d/90ivory"
+    mkdir -p "$stage/dev" "$stage/tmp" "$stage/root" "$stage/run/ivory-shm"
+    chmod 1777 "$stage/tmp" "$stage/run/ivory-shm"
+    printf 'nameserver 127.0.0.1\n' > "$stage/etc/resolv.conf"
+    mv -T "$stage" "$root"
+    stage=
+    rm -f -- "$archive"
+    echo 'Imagen preparada.'
+}
+boot(){
+    unset LD_PRELOAD LD_LIBRARY_PATH
+    exec "$base/proot" --kill-on-exit --link2symlink --sysvipc -L --rootfs="$root" --root-id --cwd=/root \
+      --bind=/dev --bind=/proc --bind=/sys --bind=/proc/self/fd:/dev/fd \
+      --bind="$base/hosts:/etc/hosts" --bind="$root/run/ivory-shm:/dev/shm" --bind="$base/resolv.conf:/etc/resolv.conf" \
+      /usr/bin/env -i HOME=/root USER=root LOGNAME=root SHELL=/bin/bash TERM="${TERM:-xterm-256color}" \
+      PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin TMPDIR=/tmp LANG=C.UTF-8 "$@"
+}
+prepare(){
+    exec 9>"$base/setup.lock"
+    flock -n 9 || { echo 'Ya se está preparando Ubuntu.'; return 1; }
+    install_root
+    # Resolve the official mirror using Bionic, leaving the original hosts intact.
+    hostfile=$(mktemp "$base/.hosts.XXXXXXXX")
+    cat "$root/etc/hosts" > "$hostfile"
+    printf '\n' >> "$hostfile"
+    if ! timeout 5 "$base/resolve" >> "$hostfile"; then
+        echo 'No se pudo resolver el servidor con Android. Ubuntu usará los DNS de la red.'
+    fi
+    mv -f "$hostfile" "$base/hosts"
+    exec 9>&-
+    if ! grep -q '^nameserver ' "$base/resolv.conf"; then
+        echo 'No hay servidores DNS anunciados por la red. Puedes trabajar sin conexión.'
+    fi
+    (boot /bin/bash -ec 'source /etc/os-release; echo "$PRETTY_NAME"; dpkg --print-architecture; apt-get --version | head -1')
+}
+touch "$log"
+chmod 600 "$log"
+(prepare) 2>&1 | tee "$log"
+case "${1:-}" in
+  --check) exit 0;;
+  --update) (boot /usr/bin/apt-get update) 2>&1 | tee -a "$log";;
+  '')
+    # Ubuntu checks supplementary Android GIDs for a sudo hint, even for guest root.
+    if [[ ! -e "$root/root/.hushlogin" && ! -L "$root/root/.hushlogin" ]]; then
+        (set -C; : > "$root/root/.hushlogin")
+    fi
+    echo 'Para volver a la terminal escribe exit.'
+    printf '\033]2;ivory-ubuntu\007'
+    trap "printf '\\033]2;ivory-bash\\007'" EXIT
+    (boot /bin/bash --login -i)
+    ;;
+  *) echo 'Uso: ubuntu [--check | --update]' >&2; exit 2;;
+esac

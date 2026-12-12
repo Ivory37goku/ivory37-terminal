@@ -1,0 +1,210 @@
+package com.ivry37;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.os.Bundle;
+import android.graphics.Typeface;
+import android.view.*;
+import android.widget.*;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ExecutorService;
+
+public class Launcher extends Activity {
+    private final SessionService.Link notice=new SessionService.Link();
+    private TextView log;
+    private ScrollView scroll;
+    private EditText command;
+    private Button full;
+    private volatile boolean closed;
+    private volatile Process shell;
+    private final ExecutorService writes=Executors.newSingleThreadExecutor();
+    private boolean starting;
+    private int dp(int size){return Math.round(size*getResources().getDisplayMetrics().density);}
+    private void append(String s){
+        runOnUiThread(()->{
+            if(closed)return;
+            if(log.length()>64000)log.setText(log.getText().subSequence(log.length()-32000,log.length()));
+            log.append(s);
+            scroll.post(()->scroll.fullScroll(View.FOCUS_DOWN));
+        });
+    }
+    private void openTerminal(){
+        try{
+            startActivityForResult(new Intent(this,Main.class),37);
+        }catch(Exception e){append(e+"\n");basic();}
+    }
+    protected void onActivityResult(int request,int result,Intent data){
+        super.onActivityResult(request,result,data);
+        if(request!=37)return;
+        if(result!=RESULT_OK)append((data==null?"La terminal se interrumpió.":data.getStringExtra("error"))+"\n");
+    }
+    public void onCreate(Bundle b){
+        super.onCreate(b);
+        SessionService.channel(this);
+        getWindow().setStatusBarColor(0xff090d18);
+        LinearLayout box=new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setBackgroundColor(0xff090d18);
+        box.setPadding(dp(14),dp(16),dp(14),dp(8));
+        TextView title=new TextView(this);
+        title.setText("Termux 工V龱尺ㄚ㇌7   ·   1.8");
+        title.setTextSize(19);
+        title.setTextColor(0xff5dffdb);
+        LinearLayout banner=new LinearLayout(this);
+        banner.setGravity(Gravity.CENTER_VERTICAL);
+        ImageView logo=new ImageView(this);
+        logo.setImageDrawable(getApplicationInfo().loadIcon(getPackageManager()));
+        banner.addView(logo,dp(42),dp(42));
+        title.setPadding(dp(12),0,0,0);
+        banner.addView(title,new LinearLayout.LayoutParams(0,-2,1));
+        ImageButton notifications=new ImageButton(this);
+        notifications.setImageResource(R.drawable.ic_session);
+        notifications.setColorFilter(0xff75efee);
+        notifications.setBackgroundColor(0xff101c31);
+        notifications.setContentDescription("Ajustes de notificación de la terminal");
+        notifications.setOnClickListener(v->{
+            android.app.NotificationManager nm=getSystemService(android.app.NotificationManager.class);
+            Intent settings=new Intent(nm.areNotificationsEnabled()?
+                android.provider.Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS:
+                android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+            settings.putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,getPackageName());
+            settings.putExtra(android.provider.Settings.EXTRA_CHANNEL_ID,SessionService.CHANNEL);
+            try{startActivity(settings);}catch(android.content.ActivityNotFoundException ex){
+                startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    android.net.Uri.parse("package:"+getPackageName())));
+            }
+        });
+        banner.addView(notifications,dp(44),dp(44));
+        box.addView(banner);
+        full=new Button(this);
+        full.setText("Abrir terminal completa");
+        full.setAllCaps(false);
+        full.setTypeface(Typeface.DEFAULT_BOLD);
+        full.setTextColor(0xff072229);
+        android.graphics.drawable.GradientDrawable surface=new android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,new int[]{0xff64f5cd,0xff78d9ff});
+        surface.setCornerRadius(dp(12));
+        full.setBackground(surface);
+        full.setAlpha(0.45f);
+        full.setEnabled(false);
+        full.setOnClickListener(v->openTerminal());
+        LinearLayout.LayoutParams openParams=new LinearLayout.LayoutParams(-1,dp(50));
+        openParams.setMargins(0,dp(14),0,dp(16));
+        box.addView(full,openParams);
+        TextView subtitle=new TextView(this);
+        subtitle.setText("CONSOLA BÁSICA");
+        subtitle.setTextColor(0xffb7a3ff);
+        subtitle.setTextSize(12);
+        subtitle.setLetterSpacing(0.12f);
+        subtitle.setPadding(0,0,0,dp(9));
+        box.addView(subtitle);
+        scroll=new ScrollView(this);
+        log=new TextView(this);
+        log.setTypeface(Typeface.MONOSPACE);
+        log.setTextColor(0xffd0e7ff);
+        log.setTextIsSelectable(true);
+        scroll.addView(log);
+        box.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        command=new EditText(this);
+        command.setSingleLine(true);
+        command.setHint("Escribe un comando y pulsa Intro");
+        command.setEnabled(false);
+        command.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        command.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEND);
+        command.setOnEditorActionListener((v,id,event)->{
+            if(event!=null && event.getAction()!=KeyEvent.ACTION_DOWN)return true;
+            String line=v.getText().toString();
+            v.setText("");
+            append("$ "+line+"\n");
+            writes.execute(()->{
+                try{
+                    OutputStream out=shell.getOutputStream();
+                    out.write((line+"\n").getBytes(StandardCharsets.UTF_8));
+                    out.flush();
+                }catch(Exception e){append(e+"\n");}
+            });
+            return true;
+        });
+        LinearLayout input=new LinearLayout(this);
+        input.addView(command,new LinearLayout.LayoutParams(0,-2,1));
+        Button enter=new Button(this);
+        enter.setText("↵");
+        enter.setTextSize(20);
+        enter.setTextColor(0xff5dffdb);
+        enter.setContentDescription("Enviar comando");
+        enter.setOnClickListener(v->{
+            if(command.isEnabled())command.onEditorAction(android.view.inputmethod.EditorInfo.IME_ACTION_SEND);
+        });
+        input.addView(enter,dp(58),dp(52));
+        box.addView(input);
+        setContentView(box);
+        append("Preparando Bash…\n");
+        new Thread(()->{
+            try{
+                Bootstrap.install(getFilesDir(),getAssets());
+                try {
+                    append("Verificando Ubuntu 24.04 ARM64…\n");
+                    Bootstrap.offline(getFilesDir(),getAssets());
+                    Bootstrap.network(this);
+                    append("Ubuntu disponible sin descarga. Escribe ubuntu en la terminal completa.\n");
+                } catch(Exception error){append("Ubuntu: "+error+"\n");}
+                runOnUiThread(()->{
+                    if(closed)return;
+                    full.setEnabled(true);
+                    full.setAlpha(1f);
+                    basic();
+                });
+            }catch(Throwable e){append("Instalación: "+e+"\n");basic();}
+        }).start();
+    }
+    private synchronized void basic(){
+        if(starting || closed)return;
+        starting=true;
+        new Thread(()->{
+            File home=new File(getFilesDir(),"home");
+            home.mkdirs();
+            File prefix=new File(getFilesDir(),"usr");
+            File binary=new File(prefix,"bin/bash");
+            String[] options=binary.canExecute() ? new String[]{binary.getAbsolutePath(),"/system/bin/sh"} : new String[]{"/system/bin/sh"};
+            for(String exe:options){
+                if(closed)return;
+                try{
+                    boolean bash=exe.endsWith("bash");
+                    ProcessBuilder pb=new ProcessBuilder(exe).directory(home).redirectErrorStream(true);
+                    pb.environment().put("HOME",home.getAbsolutePath());
+                    if(bash){
+                        String p=prefix.getAbsolutePath();
+                        pb.environment().put("PREFIX",p);
+                        pb.environment().put("TMPDIR",p+"/tmp");
+                        pb.environment().put("PATH",p+"/bin:/system/bin");
+                        pb.environment().put("SHELL",exe);
+                        pb.environment().put("TERM","dumb");
+                    }
+                    Process child=pb.start();
+                    shell=child;
+                    if(closed){child.destroy();return;}
+                    append("Consola básica · "+(bash?"Bash":"Android sh")+"\nAbre la terminal completa y pulsa ⋯ para ver las herramientas de Ubuntu.\n");
+                    runOnUiThread(()->command.setEnabled(true));
+                    notice.open(this,"basic");
+                    Reader in=new InputStreamReader(child.getInputStream(),StandardCharsets.UTF_8);
+                    char[] buf=new char[4096];
+                    int n;
+                    while((n=in.read(buf))!=-1)append(new String(buf,0,n));
+                    if(child.waitFor()==0)break;
+                }catch(Exception e){append(e+"\n");}
+            }
+            notice.close(this);
+            runOnUiThread(()->command.setEnabled(false));
+            append("Consola cerrada.\n");
+        }).start();
+    }
+    protected void onDestroy(){
+        closed=true;
+        notice.close(this);
+        if(shell!=null)shell.destroy();
+        writes.shutdownNow();
+        super.onDestroy();
+    }
+}

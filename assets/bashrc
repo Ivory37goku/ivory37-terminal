@@ -1,0 +1,2 @@
+PS1='\[\e[96m\]ivory37\[\e[35m\] › \[\e[97m\]\w \[\e[96m\]$ \[\e[0m\]'
+printf '\e[96mBash listo.\e[0m  Escribe ubuntu para iniciar Linux.\n'

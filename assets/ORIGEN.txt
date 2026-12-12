@@ -1,0 +1,4 @@
+Ubuntu 24.04.1 ARM64, Termux proot-distro v4.18.0. Licencias de paquetes en /usr/share/doc/*/copyright dentro de Ubuntu.
+PRoot https://github.com/termux/proot 313522956f1b189a231ae26e06b345c323eb8f44
+libandroid-shmem https://github.com/termux/libandroid-shmem 7f0bd7e25dbdd146265aff7c6a890029e374622d
+talloc 2.4.2 https://deb.debian.org/debian/pool/main/t/talloc/talloc_2.4.2.orig.tar.gz
