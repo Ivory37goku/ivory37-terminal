@@ -75,7 +75,8 @@ pub unsafe extern "C" fn Java_com_ivry37_Main_start(
             null,
         ]
     } else {
-        [path, s!("--login"), s!("-i"), null]
+        // A fresh PTY enters Ubuntu once. On exit or failure keep a recovery shell.
+        [path, s!("-c"), s!("ubuntu; exec bash --login -i"), null]
     };
     let env = [
         s!("HOME=/data/data/com.ivry37/files/home"),

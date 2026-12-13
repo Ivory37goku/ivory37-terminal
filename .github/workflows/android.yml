@@ -24,4 +24,4 @@ jobs:
       - uses: actions/upload-artifact@v7.0.2
         with:
           name: PRUEBA-no-actualizar-Termux-Ivory37-ARM64
-          path: Termux-Ivory37-1.21.apk
+          path: Termux-Ivory37-1.22.apk

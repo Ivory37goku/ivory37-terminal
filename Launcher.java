@@ -31,6 +31,7 @@ public class Launcher extends Activity {
         });
     }
     private void openTerminal(boolean tools){
+        autoOpen=false;
         if(!ready(this)){verifyAccess();return;}
         try{
             startActivityForResult(new Intent(this,Main.class).putExtra("tools",tools),37);
@@ -43,12 +44,24 @@ public class Launcher extends Activity {
             return;
         }
         if(request!=37)return;
+        autoOpen=false;
+        if(ready(this))basic();
         if(result!=RESULT_OK)append((data==null?"La terminal se interrumpió.":data.getStringExtra("error"))+"\n");
     }
     private static final String SCRIPTS="/storage/emulated/0/qpython/scripts3";
     private Button setup;
     private android.app.AlertDialog dialog;
-    private boolean preparing, showSteps;
+    private boolean preparing, showSteps, resumed, autoOpen;
+    private void enterIfReady(){
+        if(resumed && autoOpen && !showSteps && full.isEnabled() && setup.isEnabled()
+                && !closed && !isFinishing() && (dialog==null || !dialog.isShowing())){
+            openTerminal(false);
+        }
+    }
+    @Override protected void onPause(){
+        resumed=false;
+        super.onPause();
+    }
     private static final boolean MODERN=android.os.Build.VERSION.SDK_INT>=30;
     static boolean hasStoragePermission(Activity a){
         return MODERN ? android.os.Environment.isExternalStorageManager() :
@@ -61,12 +74,15 @@ public class Launcher extends Activity {
     }
     protected void onResume(){
         super.onResume();
+        resumed=true;
         verifyAccess();
+        enterIfReady();
     }
     private void verifyAccess(){
         if(closed || isFinishing())return;
         if(!ready(this)){
             showSteps=true;
+            autoOpen=false;
             if(dialog!=null)dialog.dismiss();
             boolean permission=hasStoragePermission(this);
             String message=permission?
@@ -176,7 +192,7 @@ public class Launcher extends Activity {
         showSteps=false;
         if(dialog!=null)dialog.dismiss();
         File dir=current(this);
-        String usage="\n\nInstalar prepara las herramientas que falten con internet. Si ya las tienes, pulsa Terminal. Usa python nombre.py o python3 nombre.py. La carpeta se aplica al abrir una nueva sesión. Las sesiones abiertas mantienen su carpeta.";
+        String usage="\n\nInstalar prepara las herramientas que falten con internet. Si ya las tienes, pulsa Terminal para entrar en Ubuntu. Usa python nombre.py o python3 nombre.py. La carpeta se aplica al abrir una nueva sesión. Las sesiones abiertas mantienen su carpeta.";
         android.app.AlertDialog.Builder builder=new android.app.AlertDialog.Builder(this)
             .setTitle("2 de 2 · Scripts de Python")
             .setMessage(dir+"\n\nBuscando scripts…"+usage)
@@ -215,7 +231,7 @@ public class Launcher extends Activity {
         branding.setOrientation(LinearLayout.VERTICAL);
         branding.addView(title);
         TextView author=new TextView(this);
-        author.setText("Creador · 工V龱尺ㄚ㇌7  ·  1.21");
+        author.setText("Creador · 工V龱尺ㄚ㇌7  ·  1.22");
         author.setTextSize(12);
         author.setTextColor(0xffa6b1cc);
         author.setPadding(dp(12),0,0,0);
@@ -241,7 +257,7 @@ public class Launcher extends Activity {
         banner.addView(notifications,dp(44),dp(44));
         box.addView(banner);
         full=new Button(this);
-        full.setText("Abrir terminal completa");
+        full.setText("Abrir Ubuntu o recuperar sesión");
         full.setAllCaps(false);
         full.setTypeface(Typeface.DEFAULT_BOLD);
         full.setTextColor(0xff072229);
@@ -326,6 +342,7 @@ public class Launcher extends Activity {
         setContentView(box);
         Extras.automatic(this);
         showSteps=!getPreferences(0).getBoolean("guide117",false);
+        autoOpen=b==null && !showSteps;
     }
     private void prepareConsole(){
         append("Preparando Bash…\n");
@@ -337,7 +354,7 @@ public class Launcher extends Activity {
                     Bootstrap.offline(getFilesDir(),getAssets());
                     Bootstrap.network(this);
                     runOnUiThread(()->setup.setEnabled(true));
-                    append("Ubuntu disponible sin descarga. Escribe Ubuntu o ubuntu en la terminal completa.\n");
+                    append("Ubuntu listo para abrir. Escribe exit en Ubuntu para volver a Bash.\n");
                 } catch(Exception error){append("Ubuntu: "+error+"\n");}
                 runOnUiThread(()->{
                     if(closed)return;
@@ -345,7 +362,8 @@ public class Launcher extends Activity {
                     full.setAlpha(1f);
                     if(!ready(this)){verifyAccess();return;}
                     if(showSteps)guide();
-                    basic();
+                    if(autoOpen && setup.isEnabled())enterIfReady();
+                    else basic();
                 });
             }catch(Throwable e){append("Instalación: "+e+"\n");basic();}
         }).start();
