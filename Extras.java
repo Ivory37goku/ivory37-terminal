@@ -110,7 +110,7 @@ public final class Extras extends Activity {
     }
     private void checkUpdate(){
         run(Extras::latest,tag->{
-            String version="1.19";
+            String version="1.20";
             try{version=getPackageManager().getPackageInfo(getPackageName(),0).versionName;}catch(Exception ignored){}
             new AlertDialog.Builder(this).setTitle("Versiones")
                 .setMessage("Instalada · v"+version+"\nPublicada en GitHub · "+tag+"\n\nEspera a que termine APT antes de actualizar.")

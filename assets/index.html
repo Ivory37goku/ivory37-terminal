@@ -59,7 +59,7 @@ term.onTitleChange(title=>{
  state.textContent=guest?'● UBUNTU':'● BASH'
  state.style.color=guest?'#ffb579':'#58f8ce'
  $('ubuntu').textContent=guest?'Salir':'Ubuntu'
- $('report').textContent=guest?'Ver versión':'Ver registro'
+ $('report').textContent=guest?'Registro APT':'Ver registro'
 })
 function layout(){fit.fit();$('dims').textContent='Creador · 工V龱尺ㄚ㇌7  /  '+term.cols+' × '+term.rows;Shell.size(term.cols,term.rows)}
 let hiddenBusy=false
@@ -79,7 +79,13 @@ $('aptHide').onclick=()=>{
 }
 function ready(){state.textContent='● BASH';term.clear();layout();term.focus()}
 function ended(){state.textContent='FIN';term.writeln('\r\nSesión cerrada. Vuelve atrás para abrir otra.')}
-function feed(data,seq){term.write(Uint8Array.from(atob(data),c=>c.charCodeAt(0)),()=>Shell.ack(seq))}
+function decodeBlock(data){
+ if(typeof Uint8Array.fromBase64==='function')return Uint8Array.fromBase64(data)
+ const raw=atob(data),bytes=new Uint8Array(raw.length)
+ for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i)
+ return bytes
+}
+function feed(data,seq){term.write(decodeBlock(data),()=>Shell.ack(seq))}
 function latch(){
  $('CTRL').setAttribute('aria-pressed',String(ctrl))
  $('ALT').setAttribute('aria-pressed',String(alt))
@@ -156,10 +162,13 @@ function styleTerminal(){
 ;['theme','type','height'].forEach((id,i)=>$(id).onclick=()=>{prefs[i]=(prefs[i]+1)%[3,2,3][i];styleTerminal()})
 styleTerminal()
 function insertText(text){term.focus();term.paste(text)}
-for(const [id,cmd] of [['repair','reparar-ubuntu'],['ubuntu','ubuntu'],['update','ubuntu --update'],['report','tail -n 25 ~/ivory-ubuntu.log']]){
- action(id,()=>insertText(guest?({ubuntu:'exit',repair:'dpkg --audit',update:'apt update',report:'cat /etc/os-release'})[id]:cmd))
+for(const [id,cmd] of [['repair','reparar-ubuntu'],['ubuntu','ubuntu'],['update','ubuntu --update'],['report','for f in ~/ivory-tools.log ~/ivory-ubuntu.log; do if [ -f "$f" ]; then tail -v -n 25 "$f"; fi; done']]){
+ action(id,()=>insertText(guest?({ubuntu:'exit',repair:'dpkg --audit',update:'apt update',report:'if [ -s /var/log/apt/term.log ]; then tail -n 25 /var/log/apt/term.log; elif [ -s /var/log/dpkg.log ]; then tail -n 25 /var/log/dpkg.log; else echo "Todavía no hay registros de instalación"; fi'})[id]:cmd))
 }
-window.onresize=layout
+let resizeFrame=0
+window.onresize=()=>{
+ if(!resizeFrame)resizeFrame=requestAnimationFrame(()=>{resizeFrame=0;layout()})
+}
 layout()
 term.writeln('Preparando la terminal…')
 Shell.begin(term.cols,term.rows)

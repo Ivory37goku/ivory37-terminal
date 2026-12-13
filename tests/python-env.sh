@@ -17,3 +17,4 @@ mv "$tmp/env/bin/pip3" "$tmp/broken"
 bash "$tmp/setup"
 test -x "$tmp/env/bin/pip3"
 test -f "$tmp/env/.ready"
+"$tmp/env/bin/Python" -Ic 'import sys; assert sys.prefix != sys.base_prefix'

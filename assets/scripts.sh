@@ -11,7 +11,7 @@ export IVORY_SESSION_DIR="$ivory_scripts"
 if [[ -d $ivory_scripts && -r $ivory_scripts && -x $ivory_scripts ]]; then
     cd -- "$ivory_scripts" || return
 else
-    echo 'Carpeta QPython no disponible. Abre Guía y carpeta en la pantalla inicial.'
+    printf 'Carpeta no disponible · %q. Abre Guía y carpeta en la pantalla inicial.\n' "$ivory_scripts" >&2
 fi
 python() {
     BASH_ENV= "$PREFIX/bin/ubuntu" --python "$@"
@@ -21,3 +21,4 @@ python3() { python "$@"; }
 Python() { python "$@"; }
 pip() { python -Im pip "$@"; }
 pip3() { python -Im pip "$@"; }
+Ubuntu() { ubuntu "$@"; }

@@ -78,16 +78,22 @@ final class Bootstrap {
                     dns.append("nameserver ").append(ip.getHostAddress()).append("\n");
             }
             dns.append("options timeout:3 attempts:2\n");
+            File target=new File(dir,"resolv.conf");
+            byte[] data=dns.toString().getBytes("UTF-8");
+            if(target.isFile() && target.length()==data.length &&
+                    java.util.Arrays.equals(data,Files.readAllBytes(target.toPath())))return;
             File tmp=File.createTempFile("dns-", ".tmp",dir);
-            Files.write(tmp.toPath(),dns.toString().getBytes("UTF-8"));
-            Os.rename(tmp.getPath(),new File(dir,"resolv.conf").getPath());
+            try {
+                Files.write(tmp.toPath(),data);
+                Os.rename(tmp.getPath(),target.getPath());
+            } finally { tmp.delete(); }
         }catch(Exception e){android.util.Log.w("Ivory","No se pudo leer el DNS de Android",e);}
     }
 
     static synchronized void offline(File base, android.content.res.AssetManager assets) throws Exception {
         File dir=new File(base,"ivory"), usr=new File(base,"usr");
         dir.mkdirs();
-        File marker=new File(dir,"version-119");
+        File marker=new File(dir,"version-120");
         if(!marker.exists() || !new File(dir,"dev-tools").isFile() || !new File(dir,"python-env").isFile() || !new File(usr,"etc/profile.d/ivory-scripts.sh").isFile() || !new File(dir,"resolve").canExecute() || !new File(dir,"proot").canExecute() || !new File(dir,"loader").canExecute()
                 || !new File(usr,"bin/ubuntu").canExecute()){
             update(dir,assets,"dev-tools","dev-tools",0600);

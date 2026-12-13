@@ -208,7 +208,7 @@ public final class SessionService extends Service {
         schedule();
     }
     private synchronized void schedule(){
-        if(view==null || inFlight || queued || destroyed)return;
+        if(view==null || inFlight || queued || destroyed || (cursor==written && !ended))return;
         queued=true;
         ui.post(this::deliver);
     }

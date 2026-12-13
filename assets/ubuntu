@@ -63,7 +63,7 @@ python_exe=/usr/bin/python3
 python_ready(){
     local cmd
     [[ -f "$root$venv/.ready" ]] || return 1
-    for cmd in python python3 pip pip3; do
+    for cmd in python python3 Python pip pip3; do
         [[ -x "$root$venv/bin/$cmd" ]] || return 1
     done
 }
@@ -104,11 +104,24 @@ refresh_hosts(){
     fi
     mv -f "$hostfile" "$base/hosts"
 }
+cached_hosts(){
+    local stamp age
+    if [[ ! -s $base/hosts || $base/resolv.conf -nt $base/hosts || $root/etc/hosts -nt $base/hosts ]]; then
+        refresh_hosts
+        return
+    fi
+    stamp=$(stat -c %Y "$base/hosts" 2>/dev/null || echo 0)
+    age=$(( $(date +%s) - stamp ))
+    if (( age < 0 || age >= 60 )); then refresh_hosts; fi
+}
 prepare(){
     exec 9>"$base/setup.lock"
     flock -n 9 || { echo 'Ya se está preparando Ubuntu.'; return 1; }
     install_root
-    refresh_hosts
+    case "$script_mode" in
+        ''|--pip-check) cached_hosts;;
+        *) refresh_hosts;;
+    esac
     exec 9>&-
     if ! grep -q '^nameserver ' "$base/resolv.conf"; then
         echo 'No hay servidores DNS anunciados por la red. Puedes trabajar sin conexión.'
@@ -124,6 +137,7 @@ tool_state(){
 if [[ ${1:-} == --tools ]]; then
     exec 7>"$base/tools.lock"
     flock -w 1 7 || { echo 'Ya hay una preparación en curso.'; exit 2; }
+    log="$HOME/ivory-tools.log"
     tool_state running
     trap 'tool_state error; if [[ -f $log ]]; then cp -f "$log" "$HOME/ivory-ubuntu-error.log"; fi' EXIT
 fi
@@ -133,24 +147,23 @@ if [[ ${1:-} == --python ]]; then
         echo 'Pulsa Instalar herramientas que faltan para preparar Python.' >&2
         exit 127
     fi
-    if [[ -f $root/etc/hosts && -x $base/resolve ]]; then
-        # Avoid blocking repeated script launches on a slow resolver.
-        stamp=$(stat -c %Y "$base/hosts" 2>/dev/null || echo 0)
-        if [[ $base/resolv.conf -nt $base/hosts || ! -s $base/hosts ]] || (( $(date +%s) - stamp >= 60 )); then
-            refresh_hosts
-        fi
-    fi
+    if [[ -f $root/etc/hosts && -x $base/resolve ]]; then cached_hosts; fi
     activate_python
     use_scripts
     if [[ $work == /root ]]; then
-        echo 'Sin acceso a QPython. Abre Guía y carpeta en la pantalla inicial.' >&2
+        printf 'Sin acceso a %q. Abre Guía y carpeta en la pantalla inicial.\n' "$scripts" >&2
         exit 1
     fi
     boot "$python_exe" "$@"
 fi
-touch "$log"
-chmod 600 "$log"
-(prepare) 2>&1 | tee "$log"
+# Interactive sessions must not truncate an install or diagnostic in progress.
+if [[ -z ${1:-} ]]; then
+    (prepare)
+else
+    touch "$log"
+    chmod 600 "$log"
+    (prepare) 2>&1 | tee "$log"
+fi
 case "${1:-}" in
   --check) exit 0;;
   --pip-check)

@@ -11,7 +11,7 @@ export PREFIX="$tmp/usr" HOME="$tmp/home"
 mkdir -p "$PREFIX/bin" "$tmp/ivory/noble/usr/bin" "$HOME"
 mkdir -p "$tmp/ivory/noble/opt/ivory-python/bin"
 touch "$tmp/ivory/noble/opt/ivory-python/.ready"
-for exe in pip pip3 python; do
+for exe in pip pip3 python Python; do
     printf '%s\n' '#!/bin/sh' 'exit 0' > "$tmp/ivory/noble/opt/ivory-python/bin/$exe"
     chmod +x "$tmp/ivory/noble/opt/ivory-python/bin/$exe"
 done
@@ -68,3 +68,32 @@ grep -Fx -- "--cwd=$custom" "$tmp/args"
 pip install requests > "$tmp/args"
 grep -Fx -- "VIRTUAL_ENV=/opt/ivory-python" "$tmp/args"
 [[ $(tail -5 "$tmp/args") == $'/opt/ivory-python/bin/python3\n-Im\npip\ninstall\nrequests' ]]
+# A second interactive session cannot erase the installation and diagnostic logs.
+mkdir -p "$tmp/ivory/noble/etc" "$tmp/ivory/noble/root"
+touch "$tmp/ivory/noble/etc/hosts" "$tmp/ivory/resolv.conf"
+for cmd in bash apt-get; do
+    cp "$tmp/ivory/noble/usr/bin/pip3" "$tmp/ivory/noble/usr/bin/$cmd"
+done
+printf '%s\n' '#!/bin/bash' 'echo hit >> "$HOME/lookups"' > "$tmp/ivory/resolve"
+chmod +x "$tmp/ivory/resolve"
+echo tools-running >"$HOME/ivory-tools.log"
+echo last-check >"$HOME/ivory-ubuntu.log"
+"$PREFIX/bin/ubuntu" >"$tmp/session"
+grep -Fx last-check "$HOME/ivory-ubuntu.log"
+grep -Fx tools-running "$HOME/ivory-tools.log"
+"$PREFIX/bin/ubuntu" --check >"$tmp/check"
+grep -Fx tools-running "$HOME/ivory-tools.log"
+grep -F 'dpkg --print-architecture' "$HOME/ivory-ubuntu.log"
+export PATH="$PREFIX/bin:$PATH"
+Ubuntu --check >"$tmp/upper"
+ubuntu --check >"$tmp/lower"
+cmp "$tmp/upper" "$tmp/lower"
+Ubuntu >"$tmp/interactive"
+grep -Fx -- '--login' "$tmp/interactive"
+[[ $(wc -l < "$HOME/lookups") == 4 ]]
+touch -d '2 minutes ago' "$tmp/ivory/hosts"
+Ubuntu > /dev/null
+[[ $(wc -l < "$HOME/lookups") == 5 ]]
+touch -d '+1 second' "$tmp/ivory/resolv.conf"
+Ubuntu > /dev/null
+[[ $(wc -l < "$HOME/lookups") == 6 ]]
