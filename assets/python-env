@@ -25,9 +25,11 @@ for cmd in pip pip3; do
     "$envdir/bin/$cmd" --version >/dev/null
 done
 # Android keyboards often capitalize the first word of the command.
-if [[ ! -e "$envdir/bin/Python" && ! -L "$envdir/bin/Python" ]]; then
-    printf '%s\n' '#!/bin/sh' 'exec /opt/ivory-python/bin/python3 "$@"' > "$envdir/bin/Python"
-    chmod 755 "$envdir/bin/Python"
-fi
-test -x "$envdir/bin/Python"
+for cmd in Python Python3; do
+    if [[ ! -e "$envdir/bin/$cmd" && ! -L "$envdir/bin/$cmd" ]]; then
+        printf '%s\n' '#!/bin/sh' 'exec /opt/ivory-python/bin/python3 "$@"' > "$envdir/bin/$cmd"
+        chmod 755 "$envdir/bin/$cmd"
+    fi
+    test -x "$envdir/bin/$cmd"
+done
 touch "$envdir/.ready"

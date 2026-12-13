@@ -63,7 +63,7 @@ python_exe=/usr/bin/python3
 python_ready(){
     local cmd
     [[ -f "$root$venv/.ready" ]] || return 1
-    for cmd in python python3 Python pip pip3; do
+    for cmd in python python3 Python Python3 pip pip3; do
         [[ -x "$root$venv/bin/$cmd" ]] || return 1
     done
 }
@@ -126,6 +126,8 @@ prepare(){
     if ! grep -q '^nameserver ' "$base/resolv.conf"; then
         echo 'No hay servidores DNS anunciados por la red. Puedes trabajar sin conexión.'
     fi
+    # Only explicit diagnostics need a second guest process.
+    if [[ $script_mode != --check ]]; then return 0; fi
     (boot /bin/bash -ec 'source /etc/os-release; echo "$PRETTY_NAME"; dpkg --print-architecture; apt-get --version | head -1')
 }
 tool_state(){

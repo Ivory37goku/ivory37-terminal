@@ -18,8 +18,8 @@ class SessionService {
   void aptState(String a,String b,boolean done,String type){result=type;}
 }
 class Main {
-  static int held;
-  static int lockOwner(int index){return index==4?held:0;}
+  static int held, apt;
+  static int lockOwner(int index){return index==4?held:index==0?apt:0;}
 }
 class Probe {
  public static void main(String[] args)throws Exception{
@@ -46,6 +46,26 @@ class Probe {
     Main.held=0;
     poll.invoke(m);
     assert !m.busy() && "ok".equals(s.result);
+    java.lang.reflect.Method delay=AptMonitor.class.getDeclaredMethod("nextDelaySeconds");
+    delay.setAccessible(true);
+    for(int i=0;i<4;i++)assert (int)delay.invoke(m)==3;
+    assert (int)delay.invoke(m)==12;
+    Main.apt=42;
+    assert m.busy(); // a lock acquired between polls prevents closing the session
+    poll.invoke(m);
+    assert (int)delay.invoke(m)==3;
+    Main.apt=0;
+    for(int i=0;i<2;i++){
+        poll.invoke(m);
+        assert m.busy() && (int)delay.invoke(m)==3;
+    }
+    poll.invoke(m);
+    assert !m.busy();
+    Main.held=1;
+    assert m.busy();
+    Main.held=0;
+    m.markStarting();
+    for(int i=0;i<6;i++)assert (int)delay.invoke(m)==3;
     m.stop();
  }
 }

@@ -2,7 +2,7 @@ package com.ivry37;
 
 import android.app.*;
 import android.content.*;
-import android.graphics.BitmapFactory;
+import android.graphics.drawable.Icon;
 import android.os.*;
 import java.util.HashSet;
 import java.io.*;
@@ -46,9 +46,15 @@ public final class SessionService extends Service {
         public void onServiceDisconnected(ComponentName name){}
     }
 
+    // 0 = hidden, 1 = basic console, 2 = full terminal. Binding another
+    // view must not decode the logo or publish the same notification again.
+    private int noticeMode;
     private void refresh(){
-        if(!active && sessions.isEmpty()){
+        int next=active?2:sessions.isEmpty()?0:1;
+        if(next==noticeMode)return;
+        if(next==0){
             stopForeground(STOP_FOREGROUND_REMOVE);
+            noticeMode=0;
             return;
         }
         Intent open=active?new Intent(this,Main.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP):
@@ -59,7 +65,7 @@ public final class SessionService extends Service {
         String title=active?"Terminal completa activa":"Consola básica activa";
         Notification.Builder b=new Notification.Builder(this,CHANNEL)
             .setSmallIcon(R.drawable.ic_session)
-            .setLargeIcon(BitmapFactory.decodeResource(getResources(),R.drawable.logo))
+            .setLargeIcon(Icon.createWithResource(this,R.drawable.logo))
             .setColor(0xff00bda6).setContentTitle(title)
             .setContentText("Toca para volver a tu sesión")
             .setContentIntent(back).setCategory(Notification.CATEGORY_SERVICE)
@@ -67,6 +73,7 @@ public final class SessionService extends Service {
             .setOngoing(true).setOnlyAlertOnce(true).setShowWhen(false);
         if(Build.VERSION.SDK_INT>=31)b.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE);
         startForeground(NOTICE,b.build());
+        noticeMode=next;
     }
     public void onCreate(){super.onCreate();channel(this);}
     public IBinder onBind(Intent intent){
@@ -87,30 +94,40 @@ public final class SessionService extends Service {
         aptState(title,detail,done,"neutral");
     }
     void aptState(String title,String detail,boolean done,String result){
+        final AptMonitor source=monitor;
+        if(source==null || Thread.currentThread().isInterrupted())return;
+        String status="aptStatus("+org.json.JSONObject.quote(title)+","+org.json.JSONObject.quote(detail)+","+done+","+org.json.JSONObject.quote(result)+")";
+        if(status.equals(lastStatus))return;
         ui.post(()->{
-            if(!active)return;
-            lastStatus="aptStatus("+org.json.JSONObject.quote(title)+","+org.json.JSONObject.quote(detail)+","+done+","+org.json.JSONObject.quote(result)+")";
-            if(view!=null)view.show(lastStatus);
+            if(!active || monitor!=source || status.equals(lastStatus))return;
+            lastStatus=status;
+            if(readyView!=null)readyView.show(status);
             if(done){
                 android.app.NotificationManager nm=getSystemService(android.app.NotificationManager.class);
                 if(!nm.areNotificationsEnabled())return;
-                android.content.Intent open=android.content.Intent.makeMainActivity(new android.content.ComponentName(this,Launcher.class))
-                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK|android.content.Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+                Intent open=new Intent(this,Main.class)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
                 android.app.PendingIntent intent=android.app.PendingIntent.getActivity(this,38,open,android.app.PendingIntent.FLAG_IMMUTABLE|android.app.PendingIntent.FLAG_UPDATE_CURRENT);
                 try{
                     nm.notify(38,new android.app.Notification.Builder(this,SessionService.CHANNEL)
                         .setSmallIcon(R.drawable.ic_session).setContentTitle(title).setContentText(detail)
                         .setContentIntent(intent).setAutoCancel(true).setTimeoutAfter(300000).build());
                 }catch(SecurityException ignored){}
-            }else getSystemService(android.app.NotificationManager.class).cancel(38);
+                resultPosted=true;
+            }else if(resultPosted){
+                getSystemService(NotificationManager.class).cancel(38);
+                resultPosted=false;
+            }
         });
     }
     // The Activity can be destroyed while the child is still using its PTY.
     // Keep a rolling history and only one unacknowledged frame in WebView.
     private final Handler ui=new Handler(Looper.getMainLooper());
     private volatile Main view;
-    private AptMonitor monitor;
-    private String lastStatus;
+    private Main readyView;
+    private volatile AptMonitor monitor;
+    private volatile String lastStatus;
+    private boolean resultPosted;
     volatile boolean active;
     private boolean destroyed, toolsSession;
     private final byte[] history=new byte[256*1024];
@@ -131,9 +148,10 @@ public final class SessionService extends Service {
         if(destroyed || view==activity)return;
         if(view!=null && !view.isFinishing())view.finish();
         view=activity;
-        cols=c; rows=r;
+        readyView=null;
         inFlight=false;
         if(!active){
+            cols=c;rows=r;
             try{
                 System.loadLibrary("pty");
                 active=true;
@@ -161,17 +179,18 @@ public final class SessionService extends Service {
             if(tools && !toolsSession)android.widget.Toast.makeText(this,
                 "Sesión recuperada. Para instalar, vuelve a Bash y escribe ubuntu --tools.",android.widget.Toast.LENGTH_LONG).show();
         }
-        cursor=Math.max(0,written-history.length);
+        cursor=0; // deliver() marks truncated scrollback on reconnection.
         if(fd>=0)ready(generation);
     }
     private synchronized void ready(int id){
-        if(id!=generation || view==null || !active)return;
+        if(id!=generation || view==null || !active || readyView==view)return;
+        readyView=view;
         view.show("ready()");
         if(lastStatus!=null)view.show(lastStatus);
         schedule();
     }
     synchronized void detach(Main activity){
-        if(view==activity){view=null;inFlight=false;}
+        if(view==activity){view=null;readyView=null;inFlight=false;}
     }
     synchronized void end(Main activity){
         if(view!=activity || busy())return;
@@ -181,7 +200,7 @@ public final class SessionService extends Service {
         release();
     }
     synchronized void size(Main activity,int c,int r){
-        if(view!=activity)return;
+        if(view!=activity || (cols==c && rows==r))return;
         cols=c;rows=r;
         if(fd>=0)Main.resize(fd,c,r);
     }
@@ -208,16 +227,16 @@ public final class SessionService extends Service {
         schedule();
     }
     private synchronized void schedule(){
-        if(view==null || inFlight || queued || destroyed || (cursor==written && !ended))return;
+        if(readyView==null || inFlight || queued || destroyed || (cursor==written && !ended))return;
         queued=true;
         ui.post(this::deliver);
     }
     private synchronized void deliver(){
         queued=false;
-        if(view==null || destroyed || inFlight)return;
+        if(readyView==null || destroyed || inFlight)return;
         boolean skipped=cursor<written-history.length;
         if(skipped)cursor=written-history.length;
-        int len=(int)Math.min(24576,written-cursor);
+        int len=(int)Math.min(65536,written-cursor);
         if(len==0){
             if(ended){view.show("ended()");ended=false;}
             return;
@@ -280,6 +299,7 @@ public final class SessionService extends Service {
         try{if(output!=null)output.close();}catch(IOException ignored){}
         try{if(input!=null)input.close();}catch(IOException ignored){}
         output=null;input=null;
+        writer.getQueue().clear();
     }
     private void release(){
         active=false;
@@ -291,11 +311,13 @@ public final class SessionService extends Service {
         destroyed=true;
         generation++;
         view=null;
+        readyView=null;
         active=false;
         if(monitor!=null)monitor.stop();
         closePty();
         writer.shutdownNow();
-        stopForeground(STOP_FOREGROUND_REMOVE);
+        ui.removeCallbacksAndMessages(null);
+        if(noticeMode!=0)stopForeground(STOP_FOREGROUND_REMOVE);
         super.onDestroy();
     }
 }

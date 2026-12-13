@@ -93,7 +93,8 @@ public class Main extends Activity {
         web.loadUrl("file:///android_asset/index.html");
     }
     void show(String js){
-        if(!stopped && !isFinishing())web.post(()->{if(!stopped && !isFinishing())web.evaluateJavascript(js,null);});
+        if(stopped)return;
+        runOnUiThread(()->{if(!stopped && !isFinishing() && web!=null)web.evaluateJavascript(js,null);});
     }
     public final class Bridge {
         @JavascriptInterface public void keyboard(){

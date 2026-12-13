@@ -11,7 +11,7 @@ export PREFIX="$tmp/usr" HOME="$tmp/home"
 mkdir -p "$PREFIX/bin" "$tmp/ivory/noble/usr/bin" "$HOME"
 mkdir -p "$tmp/ivory/noble/opt/ivory-python/bin"
 touch "$tmp/ivory/noble/opt/ivory-python/.ready"
-for exe in pip pip3 python Python; do
+for exe in pip pip3 python Python Python3; do
     printf '%s\n' '#!/bin/sh' 'exit 0' > "$tmp/ivory/noble/opt/ivory-python/bin/$exe"
     chmod +x "$tmp/ivory/noble/opt/ivory-python/bin/$exe"
 done
@@ -90,6 +90,7 @@ ubuntu --check >"$tmp/lower"
 cmp "$tmp/upper" "$tmp/lower"
 Ubuntu >"$tmp/interactive"
 grep -Fx -- '--login' "$tmp/interactive"
+if grep -Fq "dpkg --print-architecture" "$tmp/interactive"; then exit 1; fi
 [[ $(wc -l < "$HOME/lookups") == 4 ]]
 touch -d '2 minutes ago' "$tmp/ivory/hosts"
 Ubuntu > /dev/null

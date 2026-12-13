@@ -11,7 +11,7 @@ final class AptMonitor {
     private final File root;
     private final ScheduledExecutorService worker=Executors.newSingleThreadScheduledExecutor();
     private volatile int pid=0;
-    private int idle=0;
+    private int idle=0, quietChecks=0;
     private boolean running;
     private volatile boolean preparing;
     private String previous;
@@ -36,9 +36,31 @@ final class AptMonitor {
         previous=readState();
         preparing=previous.endsWith(" running");
     }
-    void start(){worker.scheduleWithFixedDelay(this::poll,0,3,TimeUnit.SECONDS);}
+    void start(){worker.execute(this::tick);}
     void stop(){worker.shutdownNow();}
-    boolean busy(){return pid>0 || preparing || starting();}
+    private int nextDelaySeconds(){
+        if(running || preparing || starting())quietChecks=0;
+        else if(quietChecks<5)quietChecks++;
+        return quietChecks>=5 ? 12 : 3;
+    }
+    private void tick(){
+        poll();
+        try{
+            worker.schedule(this::tick,nextDelaySeconds(),TimeUnit.SECONDS);
+        }catch(RejectedExecutionException stopped){
+            if(!worker.isShutdown())throw stopped;
+        }
+    }
+    boolean busy(){
+        if(pid>0 || preparing || starting())return true;
+        // A manual command may have acquired a lock since the last idle poll.
+        try{
+            for(int i=0;i<=STAGES.length;i++)if(Main.lockOwner(i)>0)return true;
+        }catch(LinkageError unavailable){
+            android.util.Log.w("Ivory","No se pudo comprobar APT",unavailable);
+        }
+        return false;
+    }
     private String lastAction(){
         try{
             File log=new File(root,"var/log/dpkg.log");

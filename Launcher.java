@@ -215,7 +215,7 @@ public class Launcher extends Activity {
         branding.setOrientation(LinearLayout.VERTICAL);
         branding.addView(title);
         TextView author=new TextView(this);
-        author.setText("Creador · 工V龱尺ㄚ㇌7  ·  1.20");
+        author.setText("Creador · 工V龱尺ㄚ㇌7  ·  1.21");
         author.setTextSize(12);
         author.setTextColor(0xffa6b1cc);
         author.setPadding(dp(12),0,0,0);

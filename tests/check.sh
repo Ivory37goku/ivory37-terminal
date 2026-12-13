@@ -14,13 +14,13 @@ bash tests/python-env.sh
     java -ea -cp "$tmp" com.ivry37.FolderTest "$tmp"
     java -ea -cp "$tmp" com.ivry37.ZipTest "$tmp"
 )
-apk=Termux-Ivory37-1.20.apk
+apk=Termux-Ivory37-1.21.apk
 for script in build.sh native.sh runtime/*.sh assets/python-env assets/scripts.sh assets/ubuntu assets/dev-tools assets/reparar-ubuntu ivory-dpkg; do
     bash -n "$script"
 done
 "$BT/apksigner" verify "$apk"
 "$BT/aapt" dump badging "$apk" >out/badging.txt
-grep -F "package: name='com.ivry37' versionCode='21' versionName='1.20'" out/badging.txt
+grep -F "package: name='com.ivry37' versionCode='22' versionName='1.21'" out/badging.txt
 grep -F "application-label:'Termux 工V龱尺ㄚ㇌7'" out/badging.txt
 grep -F "native-code: 'arm64-v8a'" out/badging.txt
 python3 - "$apk" <<'PY'
