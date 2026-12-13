@@ -1,0 +1,19 @@
+name: Publicar APK firmada 1.22
+on:
+  push:
+    branches: [publicar-1.22]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo 'a051c91ad01a8533ff548bf6b222c1dbfc8f3561aca6380961561f074137e37a  Termux-Ivory37-1.22.apk' > Termux-Ivory37-1.22.apk.sha256
+          sha256sum -c Termux-Ivory37-1.22.apk.sha256
+          gh release create v1.22 Termux-Ivory37-1.22.apk Termux-Ivory37-1.22.apk.sha256 --target 88e30588da15b03f1d4d1e6fc1c99530545fbf16 --latest --title 'Termux 工V龱尺ㄚ㇌7 1.22 · Android ARM64' --notes-file notas.md
