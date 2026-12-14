@@ -1,0 +1,9 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Terminal Ivory37</title><meta name="theme-color" content="#101925"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="192.png"><link rel="stylesheet" href="app.css">
+<body class="bash"><header><img src="192.png" alt=""><div><h1>Terminal Ivory37</h1><small>Bash · Entorno virtual</small></div><b id="status">Cargando…</b></header>
+<main><div class="top"><h2>Consola</h2><button id="open">Abrir archivo</button><input hidden id="file" type="file" accept=".sh,.txt"><button id="save">Guardar</button></div>
+<div class="library"><select aria-label="Archivos locales" id="list"></select><button id="remove">Eliminar</button></div>
+<section><textarea id="code" spellcheck="false" aria-label="Comando Bash" placeholder="Comando Bash" autocorrect="off" autocapitalize="off"></textarea>
+<div class="actions"><button id="run" disabled>▶ Ejecutar</button><button id="reset">Reiniciar</button><button id="clear">Limpiar</button></div>
+<pre id="result" aria-live="polite"></pre></section>
+<p>Sistema de archivos temporal. Los comandos se ejecutan en el navegador, sin acceso al equipo ni a Ubuntu.</p><small>Ctrl + Intro para ejecutar · Los archivos guardados se conservan en este dispositivo.</small></main>
+<script src="app.js"></script></body></html>
