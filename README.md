@@ -10,6 +10,18 @@ La versión 1.22 incluye la imagen de Ubuntu en la APK. Puedes abrir una sesión
 
 [Descargas en Creaciones](https://creaciones.widelemon6.chatgpt.site/?app=ivory37-terminal) · [APK 1.22 para Android ARM64](https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.22/Termux-Ivory37-1.22.apk)
 
+## Descargas por plataforma · 1.22.0
+
+[APK](https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.22/Termux-Ivory37-1.22.apk) · [EXE](https://github.com/Ivory37goku/ivory37-terminal/raw/refs/heads/main/descargas/ivory37-terminal-1.22.0-x64.exe) · [DEB](https://github.com/Ivory37goku/ivory37-terminal/raw/refs/heads/main/descargas/ivory37-terminal-1.22.0-x64.deb) · [RPM](https://github.com/Ivory37goku/ivory37-terminal/raw/refs/heads/main/descargas/ivory37-terminal-1.22.0-x64.rpm) · [AppImage](https://github.com/Ivory37goku/ivory37-terminal/raw/refs/heads/main/descargas/ivory37-terminal-1.22.0-x64.AppImage) · [Web instalable](https://ivory37goku.github.io/ivory37-terminal/)
+
+El APK 1.22 conserva Ubuntu y Bash en Android ARM64. La edición portátil usa BashKit en Windows, Linux y web. El sistema de archivos virtual se reinicia al cerrar la sesión. Puedes guardar scripts en el dispositivo. Esta edición no instala Ubuntu ni permite administrar el sistema anfitrión.
+
+En iPhone o iPad, abre la web en Safari y elige **Compartir → Añadir a pantalla de inicio**. En Linux x86-64, usa DEB para Debian o Ubuntu y RPM para Fedora. Para AppImage, activa el permiso de ejecución y abre el archivo. Los lanzadores portátiles de escritorio abren la aplicación en el navegador predeterminado mediante un servicio local limitado a 127.0.0.1. Necesitan un navegador moderno y, en Linux, xdg-open. Los EXE portátiles no llevan firma Authenticode.
+
+[Sumas SHA-256 de los paquetes de esta carpeta](descargas/SHA256SUMS) · [Catálogo de versiones](descargas/catalogo.json) · [Compilación de escritorio](multiplataforma/README.md)
+
+<img src="capturas/portatil.png" alt="Edición portátil con una operación de prueba" width="310">
+
 ## Terminal y herramientas
 
 | Sesión de Bash | Menú de herramientas |

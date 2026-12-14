@@ -1,0 +1,228 @@
+{
+  "schema": 1,
+  "repository": "Ivory37goku/ivory37-terminal",
+  "releases": [
+    {
+      "tag_name": "v1.22.0",
+      "published_at": "2026-12-14T16:57:00Z",
+      "body": "La APK 1.22 incluye Bash y Ubuntu para Android ARM64.\nEn web y escritorio, BashKit ejecuta comandos en un sistema de archivos temporal sin Ubuntu ni acceso al equipo.\nGuarda scripts en el dispositivo y vuelve a abrirlos desde la lista.",
+      "assets": [
+        {
+          "name": "ivory37-terminal-1.22.0-x64.exe",
+          "browser_download_url": "https://github.com/Ivory37goku/ivory37-terminal/raw/refs/heads/main/descargas/ivory37-terminal-1.22.0-x64.exe",
+          "state": "uploaded"
+        },
+        {
+          "name": "ivory37-terminal-1.22.0-x64.deb",
+          "browser_download_url": "https://github.com/Ivory37goku/ivory37-terminal/raw/refs/heads/main/descargas/ivory37-terminal-1.22.0-x64.deb",
+          "state": "uploaded"
+        },
+        {
+          "name": "ivory37-terminal-1.22.0-x64.rpm",
+          "browser_download_url": "https://github.com/Ivory37goku/ivory37-terminal/raw/refs/heads/main/descargas/ivory37-terminal-1.22.0-x64.rpm",
+          "state": "uploaded"
+        },
+        {
+          "name": "ivory37-terminal-1.22.0-x64.AppImage",
+          "browser_download_url": "https://github.com/Ivory37goku/ivory37-terminal/raw/refs/heads/main/descargas/ivory37-terminal-1.22.0-x64.AppImage",
+          "state": "uploaded"
+        },
+        {
+          "name": "Termux-Ivory37-1.22.apk",
+          "browser_download_url": "https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.22/Termux-Ivory37-1.22.apk",
+          "state": "uploaded"
+        }
+      ]
+    },
+    {
+      "assets": [
+        {
+          "browser_download_url": "https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.21/Termux-Ivory37-1.21.apk",
+          "name": "Termux-Ivory37-1.21.apk",
+          "size": 95262905,
+          "state": "uploaded"
+        },
+        {
+          "browser_download_url": "https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.21/Termux-Ivory37-1.21.apk.sha256",
+          "name": "Termux-Ivory37-1.21.apk.sha256",
+          "size": 90,
+          "state": "uploaded"
+        }
+      ],
+      "body": "## Novedades de la 1.21",
+      "published_at": "2026-12-13T19:44:50Z",
+      "tag_name": "v1.21.0"
+    },
+    {
+      "assets": [
+        {
+          "browser_download_url": "https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.20/Termux-Ivory37-1.20.apk",
+          "name": "Termux-Ivory37-1.20.apk",
+          "size": 95258809,
+          "state": "uploaded"
+        },
+        {
+          "browser_download_url": "https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.20/Termux-Ivory37-1.20.apk.sha256",
+          "name": "Termux-Ivory37-1.20.apk.sha256",
+          "size": 90,
+          "state": "uploaded"
+        }
+      ],
+      "body": "## Novedades de la 1.20",
+      "published_at": "2026-12-13T16:08:44Z",
+      "tag_name": "v1.20.0"
+    },
+    {
+      "assets": [
+        {
+          "browser_download_url": "https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.19/Termux-Ivory37-1.19.apk",
+          "name": "Termux-Ivory37-1.19.apk",
+          "size": 95258809,
+          "state": "uploaded"
+        },
+        {
+          "browser_download_url": "https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.19/Termux-Ivory37-1.19.apk.sha256",
+          "name": "Termux-Ivory37-1.19.apk.sha256",
+          "size": 90,
+          "state": "uploaded"
+        }
+      ],
+      "body": "Termux 工V龱尺ㄚ㇌7 · Proyecto independiente de Termux y Canonical. Actualización ARM64. Antes de instalar, espera a que terminen las operaciones de APT y guarda tus proyectos.",
+      "published_at": "2026-12-12T21:50:08Z",
+      "tag_name": "v1.19.0"
+    },
+    {
+      "assets": [
+        {
+          "browser_download_url": "https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.18/Termux-Ivory37-1.18.apk",
+          "name": "Termux-Ivory37-1.18.apk",
+          "size": 95115382,
+          "state": "uploaded"
+        },
+        {
+          "browser_download_url": "https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.18/Termux-Ivory37-1.18.apk.sha256",
+          "name": "Termux-Ivory37-1.18.apk.sha256",
+          "size": 90,
+          "state": "uploaded"
+        }
+      ],
+      "body": "Termux 工V龱尺ㄚ㇌7 · Proyecto independiente de Termux y Canonical. El entorno virtual se activa al iniciar una sesión nueva de Ubuntu o ejecutar Python desde Bash.",
+      "published_at": "2026-12-12T20:36:19Z",
+      "tag_name": "v1.18.0"
+    },
+    {
+      "assets": [
+        {
+          "browser_download_url": "https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.17/Termux-Ivory37-1.17.apk",
+          "name": "Termux-Ivory37-1.17.apk",
+          "size": 95115319,
+          "state": "uploaded"
+        },
+        {
+          "browser_download_url": "https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.17/Termux-Ivory37-1.17.apk.sha256",
+          "name": "Termux-Ivory37-1.17.apk.sha256",
+          "size": 90,
+          "state": "uploaded"
+        }
+      ],
+      "body": "Termux 工V龱尺ㄚ㇌7 · Proyecto independiente de Termux y Canonical. Elige una carpeta completa desde la guía. Bash y Ubuntu recuerdan tu elección.",
+      "published_at": "2026-12-12T20:21:49Z",
+      "tag_name": "v1.17.0"
+    },
+    {
+      "assets": [
+        {
+          "browser_download_url": "https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.16/Termux-Ivory37-1.16.apk",
+          "name": "Termux-Ivory37-1.16.apk",
+          "size": 95119415,
+          "state": "uploaded"
+        },
+        {
+          "browser_download_url": "https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.16/Termux-Ivory37-1.16.apk.sha256",
+          "name": "Termux-Ivory37-1.16.apk.sha256",
+          "size": 90,
+          "state": "uploaded"
+        }
+      ],
+      "body": "Termux 工V龱尺ㄚ㇌7 · Proyecto independiente de Termux y Canonical. Esta versión mantiene QPython/scripts3 como carpeta inicial única.",
+      "published_at": "2026-12-12T20:12:50Z",
+      "tag_name": "v1.16.0"
+    },
+    {
+      "assets": [
+        {
+          "browser_download_url": "https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.14/Termux-Ivory37-1.14.apk",
+          "name": "Termux-Ivory37-1.14.apk",
+          "size": 95115319,
+          "state": "uploaded"
+        },
+        {
+          "browser_download_url": "https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.14/Termux-Ivory37-1.14.apk.sha256",
+          "name": "Termux-Ivory37-1.14.apk.sha256",
+          "size": 90,
+          "state": "uploaded"
+        }
+      ],
+      "body": "Termux 工V龱尺ㄚ㇌7 · Proyecto independiente de Termux y Canonical. Esta versión requiere acceso al almacenamiento antes de abrir la terminal.",
+      "published_at": "2026-12-12T20:00:42Z",
+      "tag_name": "v1.14.0"
+    },
+    {
+      "assets": [
+        {
+          "browser_download_url": "https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.13/Termux-Ivory37-1.13.apk",
+          "name": "Termux-Ivory37-1.13.apk",
+          "size": 95111223,
+          "state": "uploaded"
+        },
+        {
+          "browser_download_url": "https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.13/Termux-Ivory37-1.13.apk.sha256",
+          "name": "Termux-Ivory37-1.13.apk.sha256",
+          "size": 90,
+          "state": "uploaded"
+        }
+      ],
+      "body": "Termux 工V龱尺ㄚ㇌7 · Proyecto independiente de Termux y Canonical. Esta actualización mejora la legibilidad del nombre en pantallas pequeñas.",
+      "published_at": "2026-12-12T19:51:01Z",
+      "tag_name": "v1.13.0"
+    },
+    {
+      "assets": [
+        {
+          "browser_download_url": "https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.12/Ivory37-Solo-1.12.apk",
+          "name": "Ivory37-Solo-1.12.apk",
+          "size": 95111223,
+          "state": "uploaded"
+        },
+        {
+          "browser_download_url": "https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.12/Ivory37-Solo-1.12.apk.sha256",
+          "name": "Ivory37-Solo-1.12.apk.sha256",
+          "size": 88,
+          "state": "uploaded"
+        }
+      ],
+      "body": "Necesitas Android 8 o posterior, procesador ARM64, el perfil principal de Android y WebView actualizado. Reserva al menos 1 GB libre y más espacio si vas a instalar paquetes de desarrollo.",
+      "published_at": "2026-12-12T19:42:59Z",
+      "tag_name": "v1.12.0"
+    },
+    {
+      "assets": [
+        {
+          "browser_download_url": "https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.11/Ivory37-Solo-1.11.apk",
+          "name": "Ivory37-Solo-1.11.apk",
+          "size": 95111160,
+          "state": "uploaded"
+        },
+        {
+          "browser_download_url": "https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.11/Ivory37-Solo-1.11.apk.sha256",
+          "name": "Ivory37-Solo-1.11.apk.sha256",
+          "size": 88,
+          "state": "uploaded"
+        }
+      ],
+      "body": "Terminal de **工V龱尺ㄚ㇌7** con Bash y Ubuntu 24.04 LTS incluido.",
+      "published_at": "2026-12-12T16:14:42Z",
+      "tag_name": "v1.11.0"
+    }
+  ]
+}
