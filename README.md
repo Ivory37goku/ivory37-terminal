@@ -8,6 +8,16 @@
 
 La versión 1.22 incluye la imagen de Ubuntu en la APK. Puedes abrir una sesión de Linux sin descargar una distribución desde la terminal. La instalación utiliza el identificador `com.ivry37` y puede convivir con Termux oficial. Este proyecto es independiente de Termux y Canonical.
 
+[Descargas en Creaciones](https://creaciones.widelemon6.chatgpt.site/?app=ivory37-terminal) · [APK 1.22 para Android ARM64](https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.22/Termux-Ivory37-1.22.apk)
+
+## Terminal y herramientas
+
+| Sesión de Bash | Menú de herramientas |
+| --- | --- |
+| <img src="capturas/terminal.jpg" width="290" alt="Consola Bash y teclas adicionales"> | <img src="capturas/terminal-menu.jpg" width="290" alt="Controles de Ubuntu, diagnóstico y archivos"> |
+
+Capturas del frontal de la versión 1.22 en un navegador con una sesión simulada. En Android, abre el menú superior para cambiar de entorno, consultar el historial o ajustar el tamaño de las teclas.
+
 ## Primer inicio
 
 Necesitas Android 8 o posterior, procesador ARM64, el perfil principal de Android y WebView actualizado. Reserva al menos 1 GB libre y más espacio si vas a instalar paquetes de desarrollo.
