@@ -2,6 +2,8 @@
 
 # Termux 工V龱尺ㄚ㇌7
 
+**[Descargar la última versión estable](https://github.com/Ivory37goku/ivory37-terminal/releases/latest)** · [Todas las plataformas](https://creaciones.widelemon6.chatgpt.site/?app=ivory37-terminal)
+
 **Terminal para Android ARM64 con Bash y Ubuntu 24.04 LTS.** Creada por **工V龱尺ㄚ㇌7**.
 
 [![Android ARM64](https://github.com/Ivory37goku/ivory37-terminal/actions/workflows/android.yml/badge.svg)](https://github.com/Ivory37goku/ivory37-terminal/actions/workflows/android.yml)

@@ -4,6 +4,7 @@
   "releases": [
     {
       "tag_name": "v1.22.0",
+      "release_tag": "v1.22",
       "published_at": "2026-12-14T16:57:00Z",
       "body": "La APK 1.22 incluye Bash y Ubuntu para Android ARM64.\nEn web y escritorio, BashKit ejecuta comandos en un sistema de archivos temporal sin Ubuntu ni acceso al equipo.\nGuarda scripts en el dispositivo y vuelve a abrirlos desde la lista.",
       "assets": [
