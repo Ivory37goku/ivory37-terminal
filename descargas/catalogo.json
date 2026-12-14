@@ -3,31 +3,43 @@
   "repository": "Ivory37goku/ivory37-terminal",
   "releases": [
     {
+      "tag_name": "v1.22.1",
+      "published_at": "2026-12-14T17:10:00Z",
+      "body": "Terminal de escritorio con ventana propia y motor BashKit integrado.\nWindows y Linux usan un sistema de archivos virtual sin acceso al equipo. La APK 1.22 mantiene Bash y Ubuntu para ARM64.",
+      "assets": [
+        {
+          "name": "Termux-Ivory37-1.22.apk",
+          "browser_download_url": "https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.22.1/Termux-Ivory37-1.22.apk",
+          "state": "uploaded"
+        },
+        {
+          "name": "ivory37-terminal-1.22.1-x64.exe",
+          "browser_download_url": "https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.22.1/ivory37-terminal-1.22.1-x64.exe",
+          "state": "uploaded"
+        },
+        {
+          "name": "ivory37-terminal-1.22.1-x64.deb",
+          "browser_download_url": "https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.22.1/ivory37-terminal-1.22.1-x64.deb",
+          "state": "uploaded"
+        },
+        {
+          "name": "ivory37-terminal-1.22.1-x64.rpm",
+          "browser_download_url": "https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.22.1/ivory37-terminal-1.22.1-x64.rpm",
+          "state": "uploaded"
+        },
+        {
+          "name": "ivory37-terminal-1.22.1-x64.AppImage",
+          "browser_download_url": "https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.22.1/ivory37-terminal-1.22.1-x64.AppImage",
+          "state": "uploaded"
+        }
+      ]
+    },
+    {
       "tag_name": "v1.22.0",
       "release_tag": "v1.22",
       "published_at": "2026-12-14T16:57:00Z",
-      "body": "La APK 1.22 incluye Bash y Ubuntu para Android ARM64.\nEn web y escritorio, BashKit ejecuta comandos en un sistema de archivos temporal sin Ubuntu ni acceso al equipo.\nGuarda scripts en el dispositivo y vuelve a abrirlos desde la lista.",
+      "body": "Edición anterior. Para escritorio utiliza la versión más reciente.",
       "assets": [
-        {
-          "name": "ivory37-terminal-1.22.0-x64.exe",
-          "browser_download_url": "https://github.com/Ivory37goku/ivory37-terminal/raw/refs/heads/main/descargas/ivory37-terminal-1.22.0-x64.exe",
-          "state": "uploaded"
-        },
-        {
-          "name": "ivory37-terminal-1.22.0-x64.deb",
-          "browser_download_url": "https://github.com/Ivory37goku/ivory37-terminal/raw/refs/heads/main/descargas/ivory37-terminal-1.22.0-x64.deb",
-          "state": "uploaded"
-        },
-        {
-          "name": "ivory37-terminal-1.22.0-x64.rpm",
-          "browser_download_url": "https://github.com/Ivory37goku/ivory37-terminal/raw/refs/heads/main/descargas/ivory37-terminal-1.22.0-x64.rpm",
-          "state": "uploaded"
-        },
-        {
-          "name": "ivory37-terminal-1.22.0-x64.AppImage",
-          "browser_download_url": "https://github.com/Ivory37goku/ivory37-terminal/raw/refs/heads/main/descargas/ivory37-terminal-1.22.0-x64.AppImage",
-          "state": "uploaded"
-        },
         {
           "name": "Termux-Ivory37-1.22.apk",
           "browser_download_url": "https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.22/Termux-Ivory37-1.22.apk",
