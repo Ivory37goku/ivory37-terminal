@@ -1,0 +1,6 @@
+{
+  "release": "v1.22",
+  "file": "Termux-Ivory37-1.22.apk",
+  "sha256": "a051c91ad01a8533ff548bf6b222c1dbfc8f3561aca6380961561f074137e37a",
+  "notes": "La APK ARM64 1.22 conserva Bash y Ubuntu. Windows y Linux incluyen la consola BashKit con almacenamiento virtual."
+}

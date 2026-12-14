@@ -1,0 +1,52 @@
+{
+  "name": "ivory37-terminal",
+  "version": "1.22.1",
+  "description": "Terminal Ivory37 · Aplicación de escritorio",
+  "author": {
+    "name": "IVORY37",
+    "email": "188517781+Ivory37goku@users.noreply.github.com"
+  },
+  "private": true,
+  "main": "main.cjs",
+  "devDependencies": {
+    "electron": "45.3.2",
+    "electron-builder": "26.18.0",
+    "pe-library": "0.4.1",
+    "resedit": "1.7.2"
+  },
+  "build": {
+    "appId": "com.ivory37.terminal",
+    "productName": "Terminal Ivory37",
+    "files": [
+      "main.cjs",
+      "ui/**/*"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "artifactName": "ivory37-terminal-${version}-x64.${ext}",
+    "win": {
+      "target": "nsis",
+      "icon": "ui/512.png"
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb",
+        "rpm"
+      ],
+      "icon": "ui/512.png",
+      "category": "Utility",
+      "maintainer": "Ivory37 <188517781+Ivory37goku@users.noreply.github.com>"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  },
+  "homepage": "https://github.com/Ivory37goku/ivory37-terminal",
+  "scripts": {
+    "start": "node prepare.cjs && electron ."
+  }
+}
