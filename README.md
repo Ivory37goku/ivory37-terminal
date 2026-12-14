@@ -3,9 +3,9 @@
 # Termux 工V龱尺ㄚ㇌7
 
 <!-- inicio estable -->
-**[Última versión estable · v1.22](https://github.com/Ivory37goku/ivory37-terminal/releases/latest)**
+**[Última versión estable · v1.22.1](https://github.com/Ivory37goku/ivory37-terminal/releases/latest)**
 
-[APK](https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.22/Termux-Ivory37-1.22.apk) · [EXE](https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.22/ivory37-terminal-1.22.0-x64.exe) · [DEB](https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.22/ivory37-terminal-1.22.0-x64.deb) · [RPM](https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.22/ivory37-terminal-1.22.0-x64.rpm) · [AppImage](https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.22/ivory37-terminal-1.22.0-x64.AppImage)
+[APK](https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.22.1/Termux-Ivory37-1.22.apk) · [EXE](https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.22.1/ivory37-terminal-1.22.1-x64.exe) · [DEB](https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.22.1/ivory37-terminal-1.22.1-x64.deb) · [RPM](https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.22.1/ivory37-terminal-1.22.1-x64.rpm) · [AppImage](https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.22.1/ivory37-terminal-1.22.1-x64.AppImage)
 <!-- fin estable -->
 
 
@@ -16,9 +16,9 @@
 
 La versión 1.22 incluye la imagen de Ubuntu en la APK. Puedes abrir una sesión de Linux sin descargar una distribución desde la terminal. La instalación utiliza el identificador `com.ivry37` y puede convivir con Termux oficial. Este proyecto es independiente de Termux y Canonical.
 
-[Descargas en Creaciones](https://creaciones.widelemon6.chatgpt.site/?app=ivory37-terminal) · [APK · v1.22](https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.22/Termux-Ivory37-1.22.apk)
+[Descargas en Creaciones](https://creaciones.widelemon6.chatgpt.site/?app=ivory37-terminal) · [APK · v1.22.1](https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.22.1/Termux-Ivory37-1.22.apk)
 
-## Descargas por plataforma · 1.22
+## Descargas por plataforma · 1.22.1
 
 [Web instalable](https://ivory37goku.github.io/ivory37-terminal/)
 
@@ -42,7 +42,7 @@ Capturas del frontal de la versión 1.22 en un navegador con una sesión simulad
 
 Necesitas Android 8 o posterior, procesador ARM64, el perfil principal de Android y WebView actualizado. Reserva al menos 1 GB libre y más espacio si vas a instalar paquetes de desarrollo.
 
-1. Descarga [APK · v1.22](https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.22/Termux-Ivory37-1.22.apk) y ábrela desde Descargas. Si Android lo pide, permite instalar desde esa fuente. Puedes revocar ese permiso después. Para actualizar desde la 1.21 firmada, espera a que termine APT y conserva la instalación.
+1. Descarga [APK · v1.22.1](https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.22.1/Termux-Ivory37-1.22.apk) y ábrela desde Descargas. Si Android lo pide, permite instalar desde esa fuente. Puedes revocar ese permiso después. Para actualizar desde la 1.21 firmada, espera a que termine APT y conserva la instalación.
 2. En Android 11 o posterior, pulsa **Abrir ajustes** y activa **Acceso a todos los archivos** para Termux 工V龱尺ㄚ㇌7. En Android 8 a 10, pulsa **Autorizar** y concede el permiso de almacenamiento. Este acceso es obligatorio y permite que la app y tus scripts lean y modifiquen archivos compartidos fuera de QPython. Ejecuta solo scripts de confianza.
 3. Vuelve a la guía. Se crea `/storage/emulated/0/qpython/scripts3` si falta y se comprueba que se puede listar la carpeta, crear un archivo temporal y borrarlo. Sin permiso o si falla la comprobación, la terminal queda bloqueada. La guía cuenta los archivos .py accesibles directamente en esa carpeta. Si el contador es cero, comprueba el nombre y la ubicación del script.
 4. Pulsa **Instalar** para preparar Ubuntu y las herramientas que falten con conexión a internet. Mantén la app abierta hasta ver **Herramientas verificadas**. Si ya las tienes, pulsa **Terminal**.
