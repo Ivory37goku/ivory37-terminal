@@ -4,17 +4,12 @@
   "releases": [
     {
       "tag_name": "v1.22.1",
-      "published_at": "2026-12-14T17:10:00Z",
-      "body": "Terminal de escritorio con ventana propia y motor BashKit integrado.\nWindows y Linux usan un sistema de archivos virtual sin acceso al equipo. La APK 1.22 mantiene Bash y Ubuntu para ARM64.",
+      "published_at": "2026-12-14T17:14:39Z",
+      "body": "Aplicaciones de escritorio con ventana propia, icono y recursos incluidos. No requieren abrir el navegador ni iniciar un servidor local.\n\nLa APK ARM64 1.22 conserva Bash y Ubuntu. Windows y Linux incluyen la consola BashKit con almacenamiento virtual.",
       "assets": [
         {
-          "name": "Termux-Ivory37-1.22.apk",
-          "browser_download_url": "https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.22.1/Termux-Ivory37-1.22.apk",
-          "state": "uploaded"
-        },
-        {
-          "name": "ivory37-terminal-1.22.1-x64.exe",
-          "browser_download_url": "https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.22.1/ivory37-terminal-1.22.1-x64.exe",
+          "name": "ivory37-terminal-1.22.1-x64.AppImage",
+          "browser_download_url": "https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.22.1/ivory37-terminal-1.22.1-x64.AppImage",
           "state": "uploaded"
         },
         {
@@ -23,13 +18,18 @@
           "state": "uploaded"
         },
         {
+          "name": "ivory37-terminal-1.22.1-x64.exe",
+          "browser_download_url": "https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.22.1/ivory37-terminal-1.22.1-x64.exe",
+          "state": "uploaded"
+        },
+        {
           "name": "ivory37-terminal-1.22.1-x64.rpm",
           "browser_download_url": "https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.22.1/ivory37-terminal-1.22.1-x64.rpm",
           "state": "uploaded"
         },
         {
-          "name": "ivory37-terminal-1.22.1-x64.AppImage",
-          "browser_download_url": "https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.22.1/ivory37-terminal-1.22.1-x64.AppImage",
+          "name": "Termux-Ivory37-1.22.apk",
+          "browser_download_url": "https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.22.1/Termux-Ivory37-1.22.apk",
           "state": "uploaded"
         }
       ]
