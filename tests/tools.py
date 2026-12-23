@@ -55,10 +55,10 @@ touch "$D/installed"
 if [[ $FAIL == pip && ! -f $D/pip-repaired ]]; then exit 1; fi
 exit 0
 """)
-    source=Path('assets/dev-tools').read_text().replace('/tmp/ivory-tools.lock',str(root/'lock'))
+    source=Path('assets/dev-tools').read_text()
     def run(fail):
         return subprocess.run(['bash','-s'],input=source,text=True,capture_output=True,
-            env=dict(os.environ,D=tmp,FAIL=fail,PATH=tmp+':'+os.environ['PATH']))
+            env=dict(os.environ,XDG_STATE_HOME=tmp,D=tmp,FAIL=fail,PATH=tmp+':'+os.environ['PATH']))
     failure=run('yes')
     assert failure.returncode==100 and 'Herramientas verificadas' not in failure.stdout
     assert run('no').returncode==0

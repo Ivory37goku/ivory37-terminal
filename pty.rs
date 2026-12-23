@@ -1,4 +1,4 @@
-#![no_std]
+#![cfg_attr(not(test), no_std)]
 type Str = *const u8;
 extern "C" {
     fn open(path: Str, flags: i32, ...) -> i32;
@@ -12,9 +12,11 @@ extern "C" {
     fn chdir(path: Str) -> i32;
     fn execve(path: Str, args: *const Str, env: *const Str) -> i32;
     fn _exit(code: i32) -> !;
+    #[cfg_attr(all(test, target_os = "linux"), link_name = "__errno_location")]
     fn __errno() -> *mut i32;
     fn waitpid(pid: i32, status: *mut i32, flags: i32) -> i32;
 }
+#[cfg(not(test))]
 #[panic_handler]
 fn panic(_: &core::panic::PanicInfo) -> ! {
     unsafe { _exit(125) }
@@ -118,4 +120,18 @@ pub unsafe extern "C" fn Java_com_ivry37_Main_start(
         _exit(127)
     }
     ((pid as i64) << 32) | fd as i64
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn reaps_child_and_preserves_exit_code() {
+        let child = std::process::Command::new("sh").args(["-c", "exit 37"]).spawn().unwrap();
+        let pid = child.id() as i32;
+        unsafe {
+            assert_eq!(Java_com_ivry37_Main_reap(0, 0, pid), 37);
+            assert!(Java_com_ivry37_Main_reap(0, 0, pid) < 0);
+        }
+    }
 }

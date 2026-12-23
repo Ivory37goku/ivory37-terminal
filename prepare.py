@@ -1,5 +1,7 @@
 from base64 import b64encode
 from hashlib import md5, sha256
+
+# dpkg exige MD5 en .md5sums. La integridad del ZIP se verifica por SHA-256.
 from pathlib import Path
 import re
 from shutil import copyfile
@@ -44,8 +46,8 @@ def prepare():
             if name.startswith('var/lib/dpkg/info/') and name.endswith('.md5sums'):
                 manifests[name] = data
                 continue
-            original[name] = md5(raw).hexdigest()
-            adapted[name] = md5(data).hexdigest()
+            original[name] = md5(raw, usedforsecurity=False).hexdigest()
+            adapted[name] = md5(data, usedforsecurity=False).hexdigest()
             out.writestr(name, data)
         # Match the exact, pre-1.19 metadata. Never trust installed payloads as a baseline.
         with open('assets/ivory-sums.tsv', 'w', encoding='ascii') as migration:
@@ -59,6 +61,9 @@ def prepare():
         out.write('ivory-dpkg','bin/ivory-dpkg')
         out.write('assets/99ivory','etc/apt/apt.conf.d/99ivory')
         out.write('assets/reparar-ubuntu','bin/reparar-ubuntu')
+    digest = sha256(Path('assets/bootstrap.zip').read_bytes()).hexdigest()
+    Path('out').mkdir(exist_ok=True)
+    Path('out/bootstrap.sha256').write_text(digest + '  assets/bootstrap.zip\n')
     copyfile('ivory-dpkg','assets/ivory-dpkg')
 
 

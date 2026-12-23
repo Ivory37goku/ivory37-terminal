@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
+sha256sum -c out/bootstrap.sha256
+rustc --test pty.rs -o out/pty-smoke
+out/pty-smoke
+python3 tests/releases.py
 python3 tests/locks.py
 python3 tests/startup.py
 node tests/terminal.cjs
@@ -15,13 +19,14 @@ bash tests/python-env.sh
     java -ea -cp "$tmp" com.ivry37.FolderTest "$tmp"
     java -ea -cp "$tmp" com.ivry37.ZipTest "$tmp"
 )
-apk=Termux-Ivory37-1.22.apk
+apk_info=$(python3 tests/android-version.py)
+read -r apk code version <<< "$apk_info"
 for script in build.sh native.sh runtime/*.sh assets/python-env assets/scripts.sh assets/ubuntu assets/dev-tools assets/reparar-ubuntu ivory-dpkg; do
     bash -n "$script"
 done
 "$BT/apksigner" verify "$apk"
 "$BT/aapt" dump badging "$apk" >out/badging.txt
-grep -F "package: name='com.ivry37' versionCode='23' versionName='1.22'" out/badging.txt
+grep -F "package: name='com.ivry37' versionCode='$code' versionName='$version'" out/badging.txt
 grep -F "application-label:'Termux 工V龱尺ㄚ㇌7'" out/badging.txt
 grep -F "native-code: 'arm64-v8a'" out/badging.txt
 python3 - "$apk" <<'PY'
