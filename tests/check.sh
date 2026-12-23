@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
+sha256sum -c out/bootstrap.sha256
+rustc --test pty.rs -o out/pty-smoke
+out/pty-smoke
+python3 tests/releases.py
 python3 tests/locks.py
 python3 tests/startup.py
 node tests/terminal.cjs

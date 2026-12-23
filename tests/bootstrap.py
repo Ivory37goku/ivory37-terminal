@@ -20,7 +20,7 @@ with tempfile.TemporaryDirectory() as work:
             for line in archive.read(name).decode().splitlines():
                 digest, path=line.split('  ',1)
                 assert path.startswith(prefix)
-                assert hashlib.md5(archive.read(path[len(prefix):])).hexdigest()==digest,path
+                assert hashlib.md5(archive.read(path[len(prefix):]), usedforsecurity=False).hexdigest()==digest,path
                 checked+=1
             old=original.read(name).replace(b'com.termux',b'com.ivry37')
             (db/'info'/Path(name).name).write_bytes(old)
@@ -59,7 +59,7 @@ with tempfile.TemporaryDirectory() as work:
     payload=tree/path
     payload.parent.mkdir(parents=True)
     payload.write_bytes(b'#!/data/data/com.termux/files/usr/bin/bash\n')
-    (tree/'DEBIAN/md5sums').write_text(hashlib.md5(payload.read_bytes()).hexdigest()+'  '+path+'\n')
+    (tree/'DEBIAN/md5sums').write_text(hashlib.md5(payload.read_bytes(), usedforsecurity=False).hexdigest()+'  '+path+'\n')
     sp.run(['dpkg-deb','--root-owner-group','-b',tree,tmp/'example.deb'],check=True)
     # Stub dpkg to unpack into a throwaway folder. Never install on the host.
     fake=tmp/'dpkg'

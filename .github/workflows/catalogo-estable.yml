@@ -68,4 +68,4 @@ jobs:
       - name: Verificar y publicar las cinco descargas
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 multiplataforma/publicar.py
+        run: python3 -m tools.ivory37_build.publicar

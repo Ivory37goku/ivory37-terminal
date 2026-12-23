@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
-      - run: python3 .github/estable.py
+      - run: python3 -m tools.ivory37_build.estable
         env:
           GH_TOKEN: ${{ github.token }}
       - name: Guardar solo la ficha de descarga
