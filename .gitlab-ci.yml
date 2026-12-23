@@ -75,7 +75,7 @@ apk:
     - if: $CI_PIPELINE_SOURCE == "web"
   before_script:
     - apt-get update -qq
-    - apt-get install -y --no-install-recommends build-essential python3 zip unzip xz-utils curl git >/dev/null
+    - apt-get install -y --no-install-recommends build-essential python3 python3-pip python3-venv zip unzip xz-utils curl git >/dev/null
     - curl -fsSLo /tmp/node.tar.xz https://nodejs.org/dist/v22.20.0/node-v22.20.0-linux-x64.tar.xz
     - echo "00bbd05e306ea68b6e13e17360d0e2f680b493ef95f2fea1c4296ff7437530bc  /tmp/node.tar.xz" | sha256sum -c -
     - tar -xJf /tmp/node.tar.xz -C /usr/local --strip-components=1
