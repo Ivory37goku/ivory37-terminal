@@ -22,6 +22,8 @@ if set(links)!=set(formats):raise ValueError('Faltan instaladores. Se conserva l
 panel='**[Última versión estable · '+tag+']('+base+'/releases/latest)**\n\n'+' · '.join('['+label+']('+links[ext]+')' for ext,label in formats.items())
 p=Path('README.md')
 text=p.read_text()
+if repo.endswith('/PY'):
+    text=re.sub(r'^(# Python [^\n]+ · )[0-9.]+$', lambda m: m[1]+tag[1:], text, count=1, flags=re.M)
 begin,end='<!-- inicio estable -->','<!-- fin estable -->'
 if begin not in text or end not in text:raise ValueError('Falta el panel de descargas')
 text=text.split(begin)[0]+begin+'\n'+panel+'\n'+end+text.split(end,1)[1]
@@ -36,17 +38,18 @@ text=re.sub(r'\[([^\]]+)\]\((https://[^)]+)\)',direct,text)
 text=re.sub('## Descargas por plataforma · [0-9.]+','## Descargas por plataforma · '+tag[1:], text)
 p.write_text(text)
 
-# Los enlaces rápidos y la ficha detallada de Creaciones usan el mismo índice.
-chosen = [a for a in release['assets'] if a['browser_download_url'] in links.values()]
-if len(chosen)!=5 or not all(re.fullmatch('sha256:[a-f0-9]{64}',a.get('digest') or '') for a in chosen):
-    raise ValueError('La publicación necesita cinco paquetes con sus sumas')
-index = Path('descargas/catalogo.json')
-data = json.loads(index.read_text())
-if data['repository']!=repo:
-    raise ValueError('Repositorio distinto')
-record = {key:release[key] for key in ('tag_name','published_at')}
-record['body']=(release.get('body') or '').split('\n\n- [')[0].strip()
-record['assets']=[{key:a[key] for key in ('name','browser_download_url','state')} for a in chosen]
-data['releases']=[record]+[r for r in data['releases'] if r['tag_name']!=tag]
-index.write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n')
-Path('descargas/SHA256SUMS').write_text(''.join(a['digest'][7:]+'  '+a['name']+'\n' for a in chosen))
+if repo.split('/')[-1] not in {'gestion-clientes', 'ivory37-control-laboral'}:
+    # Los enlaces rápidos y la ficha detallada de Creaciones usan el mismo índice.
+    chosen = [a for a in release['assets'] if a['browser_download_url'] in links.values()]
+    if len(chosen)!=5 or not all(re.fullmatch('sha256:[a-f0-9]{64}',a.get('digest') or '') for a in chosen):
+        raise ValueError('La publicación necesita cinco paquetes con sus sumas')
+    index = Path('descargas/catalogo.json')
+    data = json.loads(index.read_text())
+    if data['repository']!=repo:
+        raise ValueError('Repositorio distinto')
+    record = {key:release[key] for key in ('tag_name','published_at')}
+    record['body']=(release.get('body') or '').split('\n\n- [')[0].strip()
+    record['assets']=[{key:a[key] for key in ('name','browser_download_url','state')} for a in chosen]
+    data['releases']=[record]+[r for r in data['releases'] if r['tag_name']!=tag]
+    index.write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n')
+    Path('descargas/SHA256SUMS').write_text(''.join(a['digest'][7:]+'  '+a['name']+'\n' for a in chosen))

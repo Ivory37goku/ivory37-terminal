@@ -3,7 +3,10 @@ set -euo pipefail
 export LC_ALL=C DEBIAN_FRONTEND=noninteractive
 packages=(git curl wget nano python3 python3-pip nodejs npm build-essential)
 missing=()
-exec 8>/tmp/ivory-tools.lock
+# Todos los instaladores de la misma cuenta comparten el bloqueo.
+lock_dir="${XDG_STATE_HOME:-$HOME/.local/state}/ivory37"
+mkdir -p -m 700 "$lock_dir"
+exec 8>"$lock_dir/tools.lock"
 flock -n 8 || { echo 'Ya hay una preparación en curso.'; exit 2; }
 # dpkg owns its locks. Wait only when it explicitly reports lock contention.
 run_dpkg() {
