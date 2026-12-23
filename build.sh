@@ -1,5 +1,7 @@
 #!/bin/bash
 set -euo pipefail
+apk_info=$(python3 tests/android-version.py)
+apk=${apk_info%% *}
 export PATH="$BT:$PATH"
 JAR="$PLATFORM/android.jar"
 test -f original.zip || curl -fLsS https://github.com/termux/termux-packages/releases/download/bootstrap-2026.02.12-r1%2Bapt.android-7/bootstrap-aarch64.zip -o original.zip
@@ -25,5 +27,5 @@ zipalign -f 4 out/base.apk out/aligned.apk
 if ! test -f private.jks; then
  keytool -genkeypair -keystore private.jks -storepass android -keypass android -alias ivory -keyalg RSA -keysize 3072 -validity 10000 -dname CN=Ivory37
 fi
-apksigner sign --ks private.jks --ks-pass pass:android --out Termux-Ivory37-1.22.apk out/aligned.apk
-apksigner verify --verbose Termux-Ivory37-1.22.apk
+apksigner sign --ks private.jks --ks-pass pass:android --out "$apk" out/aligned.apk
+apksigner verify --verbose "$apk"

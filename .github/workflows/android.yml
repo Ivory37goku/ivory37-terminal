@@ -16,6 +16,8 @@ jobs:
           node-version: '22'
       - name: Compilar y verificar la APK ARM64
         run: |
+          info=$(python3 tests/android-version.py)
+          echo "APK_PATH=${info%% *}" >> "$GITHUB_ENV"
           rustup target add aarch64-linux-android
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.2.12479018"
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.2.12479018" "platforms;android-35" "build-tools;35.0.0"
@@ -24,4 +26,4 @@ jobs:
       - uses: actions/upload-artifact@v7.0.2
         with:
           name: PRUEBA-no-actualizar-Termux-Ivory37-ARM64
-          path: Termux-Ivory37-1.22.apk
+          path: ${{ env.APK_PATH }}
