@@ -6,7 +6,7 @@ El código propio se publica para consulta sin una licencia adicional de redistr
 
 | Componente | Referencia |
 | --- | --- |
-| xterm.js y addon-fit | [xterm.js](https://github.com/xtermjs/xterm.js), MIT. Las licencias se copian al APK |
+| xterm.js, addon-fit y addon-search | [xterm.js](https://github.com/xtermjs/xterm.js), MIT. Las licencias se copian al APK |
 | PRoot y libandroid-shmem | [Referencias exactas](assets/ORIGEN.txt) y [licencias](assets/UBUNTU-RUNTIME-LICENSES.txt) |
 | talloc | [Samba](https://talloc.samba.org/), versión 2.4.2, LGPL v3 o posterior |
 | Entorno de paquetes | [Termux Packages](https://github.com/termux/termux-packages), licencias por paquete |

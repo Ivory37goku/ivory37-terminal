@@ -19,6 +19,9 @@ Terminal para Android ARM64 con Bash y Ubuntu 24.04 LTS. También ofrece una edi
 - Bash con consola interactiva y teclado de teclas adicionales.
 - Ubuntu 24.04 LTS en Android mediante PRoot; la imagen de Ubuntu está incluida en la APK.
 - Selección de la carpeta de trabajo, historial de comandos y herramientas de diagnóstico.
+- Búsqueda en la salida, lista de enlaces, comandos guardados y copia de toda la sesión.
+- Seis temas, tamaño de texto con dos dedos y teclas que se repiten al mantenerlas pulsadas.
+- Explorador con editor de texto y ejecución de scripts de Python, Bash y Node.js.
 - Sesiones que mantienen el proceso mientras la aplicación Android permanece en segundo plano.
 - Edición portátil BashKit para Windows, Linux y navegador.
 

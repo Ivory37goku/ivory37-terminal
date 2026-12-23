@@ -11,6 +11,8 @@ public class Main extends Activity {
     private volatile SessionService session;
     private boolean bound;
     private int cols,rows;
+    private boolean tools, asking;
+    private String command;
     private final android.content.ServiceConnection connection=new android.content.ServiceConnection(){
         public void onServiceConnected(android.content.ComponentName name,IBinder binder){
             if(stopped || isFinishing())return;
@@ -24,10 +26,30 @@ public class Main extends Activity {
     };
     private void attach(){
         if(session!=null && begun.get() && !stopped && !isFinishing())
-            session.attach(this,cols,rows,getIntent().getBooleanExtra("tools",false));
+            session.attach(this,cols,rows,tools);
+    }
+    @Override protected void onNewIntent(android.content.Intent intent){
+        super.onNewIntent(intent);
+        if(intent.hasExtra("command")){command=intent.getStringExtra("command");offer();}
+    }
+    // The person starts it when the prompt is visible: Ubuntu may still be opening.
+    private void offer(){
+        if(command==null || !begun.get())return;
+        show("offer("+org.json.JSONObject.quote(command)+")");
+        command=null;
     }
     @Override public void onBackPressed(){
-        if(session==null || !session.active){super.onBackPressed();return;}
+        // A second press leaves even if the page never answers.
+        if(web==null || !begun.get() || asking){asking=false;leave();return;}
+        asking=true;
+        web.evaluateJavascript("goBack()",closed->{
+            if(!asking)return;
+            asking=false;
+            if(!stopped && !isFinishing() && !"true".equals(closed))leave();
+        });
+    }
+    private void leave(){
+        if(session==null || !session.active){finish();return;}
         boolean busy=session.busy();
         android.app.AlertDialog.Builder menu=new android.app.AlertDialog.Builder(this)
             .setTitle(busy?"Instalación en curso":"Sesión activa")
@@ -49,6 +71,9 @@ public class Main extends Activity {
     public void onCreate(Bundle state){
         super.onCreate(state);
         setResult(RESULT_OK);
+        // A recreated screen must not repeat an installation or a script.
+        tools=state==null && getIntent().getBooleanExtra("tools",false);
+        command=state==null?getIntent().getStringExtra("command"):null;
         if(!Launcher.ready(this)){finish();return;}
         try {
             bound=bindService(new android.content.Intent(this,SessionService.class).setAction("view"),connection,BIND_AUTO_CREATE);
@@ -123,6 +148,12 @@ public class Main extends Activity {
                     return;
                 }
                 String text=raw.toString();
+                // One plain line only fills the prompt. Anything else needs a review.
+                if(text.codePoints().noneMatch(c->Character.isISOControl(c) || Character.getType(c)==Character.FORMAT
+                        || Character.getType(c)==Character.LINE_SEPARATOR || Character.getType(c)==Character.PARAGRAPH_SEPARATOR)){
+                    show("insertText("+org.json.JSONObject.quote(text)+")");
+                    return;
+                }
                 new android.app.AlertDialog.Builder(Main.this).setTitle("Pegar en la terminal")
                     .setMessage("Los saltos de línea pueden ejecutar comandos.\n\n"+text)
                     .setNegativeButton("Cancelar",null)
@@ -132,7 +163,40 @@ public class Main extends Activity {
         @JavascriptInterface public void extras(){runOnUiThread(()->{if(!stopped)Extras.open(Main.this);});}
         @JavascriptInterface public void begin(int c,int r){runOnUiThread(()->{
             if(!begun.compareAndSet(false,true))return;
-            cols=c;rows=r;attach();
+            cols=c;rows=r;attach();offer();
+        });}
+        @JavascriptInterface public void restart(){runOnUiThread(()->{
+            if(!stopped && !isFinishing() && (session==null || !session.active))recreate();
+        });}
+        @JavascriptInterface public void tick(){runOnUiThread(()->{
+            if(!stopped)web.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
+        });}
+        @JavascriptInterface public void awake(boolean on){runOnUiThread(()->{
+            int flag=android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON;
+            if(on)getWindow().addFlags(flag);else getWindow().clearFlags(flag);
+        });}
+        @JavascriptInterface public void bars(String color,boolean light){runOnUiThread(()->{
+            if(stopped)return;
+            int value;
+            try{value=android.graphics.Color.parseColor(color);}catch(IllegalArgumentException e){return;}
+            getWindow().setStatusBarColor(value);
+            getWindow().setNavigationBarColor(value);
+            web.setBackgroundColor(value);
+            getWindow().getDecorView().setSystemUiVisibility(light?
+                android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR:0);
+        });}
+        @JavascriptInterface public void open(String url){runOnUiThread(()->{
+            if(stopped || isFinishing())return;
+            android.net.Uri uri=android.net.Uri.parse(url);
+            String scheme=uri.getScheme();
+            if(!"http".equalsIgnoreCase(scheme) && !"https".equalsIgnoreCase(scheme))return;
+            new android.app.AlertDialog.Builder(Main.this).setTitle("Abrir en el navegador").setMessage(url)
+                .setNegativeButton("Cancelar",null).setPositiveButton("Abrir",(d,w)->{
+                    try{startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,uri));}
+                    catch(android.content.ActivityNotFoundException e){
+                        android.widget.Toast.makeText(Main.this,"No se encontró un navegador",android.widget.Toast.LENGTH_SHORT).show();
+                    }
+                }).show();
         });}
         @JavascriptInterface public void size(int c,int r){runOnUiThread(()->{
             cols=c;rows=r;

@@ -21,7 +21,7 @@ public class Launcher extends Activity {
     private volatile Process shell;
     private final ExecutorService writes=Executors.newSingleThreadExecutor();
     private boolean starting;
-    private int dp(int size){return Math.round(size*getResources().getDisplayMetrics().density);}
+    private int dp(int size){return Ui.dp(this,size);}
     private void append(String s){
         runOnUiThread(()->{
             if(closed)return;
@@ -50,6 +50,7 @@ public class Launcher extends Activity {
     }
     private static final String SCRIPTS="/storage/emulated/0/qpython/scripts3";
     private Button setup;
+    private TextView overview;
     private android.app.AlertDialog dialog;
     private boolean preparing, showSteps, resumed, autoOpen;
     private void enterIfReady(){
@@ -76,6 +77,7 @@ public class Launcher extends Activity {
         super.onResume();
         resumed=true;
         verifyAccess();
+        refreshOverview();
         enterIfReady();
     }
     private void verifyAccess(){
@@ -109,6 +111,23 @@ public class Launcher extends Activity {
             prepareConsole();
         }
         if(showSteps && full.isEnabled())guide();
+    }
+    private void refreshOverview(){
+        File base=new File(getFilesDir(),"ivory/noble");
+        boolean ubuntu=new File(base,"usr/bin/bash").exists(),tools=new File(base,"opt/ivory-python/.ready").exists();
+        long free=getFilesDir().getUsableSpace();
+        boolean low=free<1L<<30;
+        overview.setText("Ubuntu 24.04 · "+(ubuntu?"instalado":"se prepara al abrir la terminal")+
+            "\nHerramientas · "+(tools?"listas":"pendientes de instalar")+
+            "\nCarpeta · "+current(this).getPath().replace("/storage/emulated/0/","")+
+            "\nEspacio libre · "+Ui.size(free)+(low?". Libera espacio antes de instalar.":""));
+        overview.setTextColor(low?Ui.WARN:Ui.MUTED);
+        setup.setText(tools?"Comprobar herramientas":"Instalar herramientas");
+    }
+    private void confirmTools(){
+        new android.app.AlertDialog.Builder(this).setTitle(setup.getText())
+            .setMessage("Se comprobarán Git, Python, pip, Node.js, npm, curl, wget, nano y los compiladores. Solo se descarga lo que falte. Puede usar datos móviles y varios cientos de megabytes.")
+            .setNegativeButton("Cancelar",null).setPositiveButton("Continuar",(d,w)->openTerminal(true)).show();
     }
     private void requestStorage(){
         String key="storageAsked";
@@ -212,35 +231,28 @@ public class Launcher extends Activity {
     public void onCreate(Bundle b){
         super.onCreate(b);
         SessionService.channel(this);
-        getWindow().setStatusBarColor(0xff090d18);
         LinearLayout box=new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setBackgroundColor(0xff090d18);
-        box.setPadding(dp(14),dp(16),dp(14),dp(8));
-        TextView title=new TextView(this);
-        title.setText(getApplicationInfo().loadLabel(getPackageManager()));
-        title.setTextSize(19);
-        title.setTextColor(0xff5dffdb);
+        box.setPadding(dp(16),dp(14),dp(16),dp(10));
         LinearLayout banner=new LinearLayout(this);
         banner.setGravity(Gravity.CENTER_VERTICAL);
         ImageView logo=new ImageView(this);
         logo.setImageDrawable(getApplicationInfo().loadIcon(getPackageManager()));
-        banner.addView(logo,dp(42),dp(42));
-        title.setPadding(dp(12),0,0,0);
+        logo.setBackground(Ui.shape(this,Ui.PANEL,0,14));
+        logo.setClipToOutline(true);
+        banner.addView(logo,dp(48),dp(48));
         LinearLayout branding=new LinearLayout(this);
         branding.setOrientation(LinearLayout.VERTICAL);
+        branding.setPadding(dp(12),0,dp(8),0);
+        TextView title=Ui.text(this,getApplicationInfo().loadLabel(getPackageManager()).toString(),20,Ui.ACCENT);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
         branding.addView(title);
-        TextView author=new TextView(this);
-        author.setText("Creador · 工V龱尺ㄚ㇌7  ·  1.22");
-        author.setTextSize(12);
-        author.setTextColor(0xffa6b1cc);
-        author.setPadding(dp(12),0,0,0);
-        branding.addView(author);
+        branding.addView(Ui.text(this,"Creador · 工V龱尺ㄚ㇌7  ·  "+Extras.installed(this),12,Ui.MUTED));
         banner.addView(branding,new LinearLayout.LayoutParams(0,-2,1));
         ImageButton notifications=new ImageButton(this);
         notifications.setImageResource(R.drawable.ic_session);
-        notifications.setColorFilter(0xff75efee);
-        notifications.setBackgroundColor(0xff101c31);
+        notifications.setColorFilter(Ui.ACCENT);
+        notifications.setBackground(Ui.touchable(this,Ui.shape(this,Ui.KEY,Ui.LINE,12),12));
         notifications.setContentDescription("Ajustes de notificación de la terminal");
         notifications.setOnClickListener(v->{
             android.app.NotificationManager nm=getSystemService(android.app.NotificationManager.class);
@@ -254,62 +266,53 @@ public class Launcher extends Activity {
                     android.net.Uri.parse("package:"+getPackageName())));
             }
         });
-        banner.addView(notifications,dp(44),dp(44));
+        banner.addView(notifications,dp(48),dp(48));
         box.addView(banner);
-        full=new Button(this);
-        full.setText("Abrir Ubuntu o recuperar sesión");
-        full.setAllCaps(false);
-        full.setTypeface(Typeface.DEFAULT_BOLD);
-        full.setTextColor(0xff072229);
-        android.graphics.drawable.GradientDrawable surface=new android.graphics.drawable.GradientDrawable(
-            android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,new int[]{0xff64f5cd,0xff78d9ff});
-        surface.setCornerRadius(dp(12));
-        full.setBackground(surface);
+        overview=Ui.text(this,"Preparando el entorno…",13,Ui.MUTED);
+        overview.setPadding(dp(14),dp(11),dp(14),dp(11));
+        overview.setBackground(Ui.shape(this,Ui.PANEL,Ui.LINE,12));
+        box.addView(overview,Ui.below(this,-2,14));
+        full=Ui.primary(this,"Abrir terminal",()->openTerminal(false));
+        full.setTextSize(17);
         full.setAlpha(0.45f);
         full.setEnabled(false);
-        full.setOnClickListener(v->openTerminal(false));
-        LinearLayout.LayoutParams openParams=new LinearLayout.LayoutParams(-1,dp(50));
-        openParams.setMargins(0,dp(14),0,dp(16));
-        box.addView(full,openParams);
-        setup=new Button(this);
-        setup.setText("Instalar herramientas que faltan");
-        setup.setAllCaps(false);
+        box.addView(full,Ui.below(this,dp(56),12));
+        setup=Ui.button(this,"Instalar herramientas",this::confirmTools);
         setup.setEnabled(false);
-        setup.setOnClickListener(v->openTerminal(true));
-        box.addView(setup);
-        Button help=new Button(this);
-        help.setText("Guía y carpeta");
-        help.setAllCaps(false);
-        help.setOnClickListener(v->guide());
-        box.addView(help);
-        Button extras=new Button(this);
-        extras.setText("Archivos, copias y soporte");
-        extras.setAllCaps(false);
-        extras.setOnClickListener(v->{if(ready(this))Extras.open(this);else verifyAccess();});
-        box.addView(extras);
-        TextView info=new TextView(this);
-        info.setText("Git, Python, pip, Node.js, npm, curl, wget, nano y compiladores. Puede consumir datos móviles y espacio.");
-        info.setTextSize(12);
-        info.setTextColor(0xffa6b1cc);
-        info.setPadding(0,0,0,dp(12));
-        box.addView(info);
-        TextView subtitle=new TextView(this);
-        subtitle.setText("CONSOLA BÁSICA");
-        subtitle.setTextColor(0xffb7a3ff);
-        subtitle.setTextSize(12);
-        subtitle.setLetterSpacing(0.12f);
-        subtitle.setPadding(0,0,0,dp(9));
-        box.addView(subtitle);
-        scroll=new ScrollView(this);
-        log=new TextView(this);
+        box.addView(setup,Ui.below(this,-2,8));
+        LinearLayout pair=new LinearLayout(this);
+        pair.addView(Ui.button(this,"Guía y carpeta",this::guide),new LinearLayout.LayoutParams(0,-1,1));
+        LinearLayout.LayoutParams second=new LinearLayout.LayoutParams(0,-1,1);
+        second.leftMargin=dp(8);
+        pair.addView(Ui.button(this,"Archivos y copias",()->{if(ready(this))Extras.open(this);else verifyAccess();}),second);
+        box.addView(pair,Ui.below(this,-2,8));
+        TextView subtitle=Ui.text(this,"Consola básica",14,Ui.TEXT);
+        subtitle.setTypeface(Typeface.DEFAULT_BOLD);
+        box.addView(subtitle,Ui.below(this,-2,18));
+        // On short screens the page scrolls: keep the log at a fixed height instead of its full length.
+        scroll=new ScrollView(this){
+            @Override protected void onMeasure(int width,int height){
+                if(MeasureSpec.getMode(height)==MeasureSpec.UNSPECIFIED)
+                    height=MeasureSpec.makeMeasureSpec(dp(150),MeasureSpec.EXACTLY);
+                super.onMeasure(width,height);
+            }
+        };
+        scroll.setBackground(Ui.shape(this,Ui.PANEL,Ui.LINE,12));
+        scroll.setPadding(dp(12),dp(8),dp(12),dp(8));
+        // The page also scrolls on short screens, so the console keeps its own gestures.
+        scroll.setOnTouchListener((v,e)->{v.getParent().requestDisallowInterceptTouchEvent(scroll.canScrollVertically(1) || scroll.canScrollVertically(-1));return false;});
+        log=Ui.text(this,"",13,Ui.TEXT);
         log.setTypeface(Typeface.MONOSPACE);
-        log.setTextColor(0xffd0e7ff);
         log.setTextIsSelectable(true);
         scroll.addView(log);
-        box.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        LinearLayout.LayoutParams console=Ui.below(this,0,8);
+        console.weight=1;
+        box.addView(scroll,console);
         command=new EditText(this);
         command.setSingleLine(true);
-        command.setHint("Escribe un comando y pulsa Intro");
+        command.setHint("Escribe un comando");
+        command.setTypeface(Typeface.MONOSPACE);
+        command.setTextSize(15);
         command.setEnabled(false);
         command.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         command.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEND);
@@ -328,18 +331,19 @@ public class Launcher extends Activity {
             return true;
         });
         LinearLayout input=new LinearLayout(this);
+        input.setPadding(0,dp(6),0,0);
         input.addView(command,new LinearLayout.LayoutParams(0,-2,1));
-        Button enter=new Button(this);
-        enter.setText("↵");
-        enter.setTextSize(20);
-        enter.setTextColor(0xff5dffdb);
-        enter.setContentDescription("Enviar comando");
-        enter.setOnClickListener(v->{
+        Button enter=Ui.button(this,"↵",()->{
             if(command.isEnabled())command.onEditorAction(android.view.inputmethod.EditorInfo.IME_ACTION_SEND);
         });
+        enter.setTextSize(20);
+        enter.setContentDescription("Enviar comando");
         input.addView(enter,dp(58),dp(52));
         box.addView(input);
-        setContentView(box);
+        ScrollView page=new ScrollView(this);
+        page.setFillViewport(true);
+        page.addView(box);
+        setContentView(page);
         Extras.automatic(this);
         showSteps=!getPreferences(0).getBoolean("guide117",false);
         autoOpen=b==null && !showSteps;
@@ -350,7 +354,7 @@ public class Launcher extends Activity {
             try{
                 Bootstrap.install(getFilesDir(),getAssets());
                 try {
-                    append("Verificando Ubuntu 24.04 ARM64…\n");
+                    append("Verificando Ubuntu 24.04…\n");
                     Bootstrap.offline(getFilesDir(),getAssets());
                     Bootstrap.network(this);
                     runOnUiThread(()->setup.setEnabled(true));
@@ -358,6 +362,7 @@ public class Launcher extends Activity {
                 } catch(Exception error){append("Ubuntu: "+error+"\n");}
                 runOnUiThread(()->{
                     if(closed)return;
+                    refreshOverview();
                     full.setEnabled(true);
                     full.setAlpha(1f);
                     if(!ready(this)){verifyAccess();return;}

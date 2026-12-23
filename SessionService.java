@@ -133,7 +133,7 @@ public final class SessionService extends Service {
     private final byte[] history=new byte[256*1024];
     private long written,cursor;
     private boolean queued,inFlight,ended;
-    private int sequence, generation;
+    private int sequence, generation, exitCode;
     private int cols,rows,fd=-1;
     private InputStream input;
     private volatile OutputStream output;
@@ -238,7 +238,7 @@ public final class SessionService extends Service {
         if(skipped)cursor=written-history.length;
         int len=(int)Math.min(65536,written-cursor);
         if(len==0){
-            if(ended){view.show("ended()");ended=false;}
+            if(ended){view.show("ended("+exitCode+")");ended=false;}
             return;
         }
         int offset=(int)(cursor%history.length);
@@ -257,6 +257,7 @@ public final class SessionService extends Service {
     private void readSession(int id,boolean tools){
         int pid=0;
         String error=null;
+        int status=0;
         try{
             InputStream source;
             synchronized(this){
@@ -282,17 +283,20 @@ public final class SessionService extends Service {
             if(pid>0){
                 int code=Main.reap(pid);
                 if(code<0)error="Error al esperar a Bash · errno "+(-code);
-                else if(code!=0)error="Bash terminó con estado "+code;
+                else if((code==126 || code==127) && !output(id))error="Bash no pudo iniciarse · estado "+code;
+                else status=code;
             }
             final String result=error;
-            ui.post(()->finished(id,result));
+            final int exit=status;
+            ui.post(()->finished(id,result,exit));
         }
     }
-    private synchronized void finished(int id,String error){
+    private synchronized boolean output(int id){return id==generation && written>0;}
+    private synchronized void finished(int id,String error,int exit){
         if(destroyed || id!=generation)return;
         release();
         if(error!=null && view!=null)view.fail(error);
-        else{ended=true;schedule();}
+        else{exitCode=exit;ended=true;schedule();}
     }
     private void closePty(){
         fd=-1;

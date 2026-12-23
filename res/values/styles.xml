@@ -1,0 +1,16 @@
+<resources>
+<style name="Ivory" parent="@android:style/Theme.Material.NoActionBar">
+<item name="android:colorPrimary">#0f1729</item>
+<item name="android:colorPrimaryDark">#080d18</item>
+<item name="android:colorAccent">#54ffdb</item>
+<item name="android:windowBackground">#080d18</item>
+<item name="android:statusBarColor">#080d18</item>
+<item name="android:navigationBarColor">#080d18</item>
+<item name="android:alertDialogTheme">@style/IvoryDialog</item>
+</style>
+<style name="IvoryDialog" parent="@android:style/Theme.Material.Dialog.Alert">
+<item name="android:colorAccent">#54ffdb</item>
+<item name="android:colorBackground">#141e33</item>
+<item name="android:colorBackgroundFloating">#141e33</item>
+</style>
+</resources>

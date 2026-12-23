@@ -5,71 +5,119 @@
 <title>Termux 工V龱尺ㄚ㇌7</title>
 <link rel="stylesheet" href="xterm.css">
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#080d18;color:#e3edff;font:14px sans-serif;display:flex;flex-direction:column;height:100vh;overflow:hidden}
-header,footer{background:#0f1729;padding:8px}
-header{display:flex;align-items:center;gap:9px;border-bottom:1px solid #25304a;background:linear-gradient(110deg,#142238,#12182e)}
-img{width:37px;border-radius:12px;border:1px solid #62ebff}
-header div{min-width:0}header button,#status{flex-shrink:0}
-strong{color:#75efee;font-size:16px;overflow-wrap:anywhere}
-small{display:block;overflow-wrap:anywhere;color:#a6b1cc;margin-top:3px;font:10px monospace}
-#status{margin-left:auto;font:11px monospace;color:#58f8ce}
-main{flex:1;min-height:0;margin:7px 5px}
-footer{padding:5px;border-top:1px solid #25304a}
-button{color:#d9e8ff;background:#1a263e;border:1px solid #30405c;border-radius:8px;height:42px;font:600 12px monospace;padding:0;touch-action:manipulation;user-select:none;min-width:0}
-header button{width:38px;height:37px;color:#75efee;font-size:19px}
+:root{--bg:#080d18;--fg:#e1eaff;--accent:#54ffdb;--panel:#0f1729;--key:#1a263e;--line:#2b3956;--muted:#a6b1cc;--mod:#d9afff;--warn:#ffb579;--on:#081822}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px sans-serif;display:flex;flex-direction:column;height:100vh;overflow:hidden}
+header{display:flex;align-items:center;gap:9px;padding:6px 8px;background:var(--panel);border-bottom:1px solid var(--line)}
+header img{width:34px;height:34px;border-radius:10px;border:1px solid var(--accent)}
+header div{min-width:0;flex:1}
+header strong{display:block;color:var(--accent);font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+small{display:block;color:var(--muted);font:11px monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#status{flex-shrink:0;font:600 11px monospace;color:var(--accent);border:1px solid var(--line);border-radius:20px;padding:5px 9px}
+#status.guest{color:var(--warn)}
+#status.off{color:var(--muted)}
+main{flex:1;min-height:0;margin:6px 5px;position:relative;touch-action:none}
+footer{padding:5px;background:var(--panel);border-top:1px solid var(--line)}
+button{color:var(--fg);background:var(--key);border:1px solid var(--line);border-radius:9px;min-height:42px;font:600 12px sans-serif;padding:0 4px;touch-action:manipulation;user-select:none;-webkit-user-select:none;min-width:0}
+button:active,button[aria-pressed=true]{background:var(--accent);color:var(--on)}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+header button{width:42px;font-size:19px;color:var(--accent)}
 .keys{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.keys button{font-family:monospace;padding:0;min-height:0}
 #extra{margin-bottom:4px}
-#menu{max-height:calc(100% - 72px);overflow-y:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;position:absolute;top:56px;left:6px;right:6px;padding:10px;background:#121e33;border:1px solid #465475;border-radius:12px;box-shadow:0 12px 40px #000b;z-index:20;overflow:auto;max-height:calc(100vh - 60px)}
-#menu button{font:500 13px sans-serif}
+.arrow{font-size:19px;color:var(--accent)}
+.mod{color:var(--mod)}
+.keys button.lock{background:var(--accent);color:var(--on);box-shadow:inset 0 -4px var(--on)}
+.keys button:active,.keys button[aria-pressed=true]{color:var(--on)}
 [hidden]{display:none!important}
-.arrow{font-size:20px;color:#73e8ff}
-.mod{color:#d9afff;background:#28213f}
-.accent{background:#153b43;color:#72ffe2;border-color:#246065}
-button:active,button[aria-pressed=true]{background:#71f3da;color:#081822}
-@media(max-height:460px){header{padding:4px 8px}img{width:32px}button{height:36px}main{margin:3px 4px}#menu{top:46px}}
-@media(max-width:350px){strong{font-size:13px}header{gap:5px}button{font-size:11px}}
-#aptPanel{display:flex;align-items:center;padding:6px 10px;gap:6px;color:#ffd2a0;background:#241d29;font:12px monospace}
-#aptPanel div{flex:1;min-width:0}#aptPanel small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#aptPanel button{width:34px;height:32px}
+#shade{position:fixed;inset:0;background:#0009;z-index:20}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-width:640px;margin:0 auto;max-height:82vh;overflow-y:auto;overscroll-behavior:contain;z-index:21;padding:0 12px 14px;background:var(--panel);border:1px solid var(--line);border-bottom:0;border-radius:18px 18px 0 0}
+.top{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:8px;padding:10px 0 6px;background:var(--panel)}
+.top b{flex:1;font-size:17px}
+.top button{width:42px;font-size:18px}
+.sheet h2{margin:14px 0 7px;font-size:13px;font-weight:600;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.grid button{min-height:46px;font-weight:500;font-size:13px}
+.grid .main{border-color:var(--accent);color:var(--accent)}
+.grid .main:active{color:var(--on)}
+.swatch{display:flex;align-items:center;gap:7px;padding:0 9px;text-align:left}
+.swatch i{flex-shrink:0;width:18px;height:18px;border-radius:50%;border:4px solid}
+.swatch[aria-pressed=true]{background:var(--key);color:var(--fg);border-color:var(--accent)}
+.row{display:flex;gap:7px;margin-bottom:7px}
+.row>button:first-child{flex:1;text-align:left;padding:8px 11px;font:13px monospace;overflow-wrap:anywhere}
+.row>button+button{width:64px;flex-shrink:0}
+.empty{color:var(--muted);line-height:1.45;margin:8px 0}
+textarea,input{width:100%;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:10px;font:14px monospace}
+textarea{resize:vertical;min-height:62px;margin-bottom:7px}
+.bar{display:flex;align-items:center;gap:6px;padding:6px 8px;background:var(--panel);border-top:1px solid var(--line)}
+.bar button{width:42px;flex-shrink:0;font-size:16px}
+.bar button.wide{width:auto;padding:0 14px;font-size:13px;color:var(--accent)}
+.bar button.wide:active{color:var(--on)}
+.bar>div{flex:1;min-width:0}
+#found{width:auto;min-width:44px;text-align:center;flex-shrink:0}
+#aptPanel{color:var(--warn);border-top:0;border-bottom:1px solid var(--line);font:12px monospace}
+#aptPanel.ok{color:var(--accent)}#aptPanel.error{color:#ff6f88}#aptPanel.neutral{color:var(--muted)}
+#down{position:absolute;right:12px;bottom:10px;width:44px;height:44px;border-radius:50%;font-size:19px;color:var(--accent);z-index:10}
+#down:active{color:var(--on)}
+@media(max-height:460px){header{padding:3px 8px}header img{width:28px;height:28px}header button{min-height:34px}main{margin:3px 4px}.sheet{max-height:94vh}.grid{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media(max-width:350px){header strong{font-size:13px}#status{padding:4px 6px}.keys button{font-size:11px}}
 </style>
-<header><img src="logo.png" alt=""><div><strong>Termux 工V龱尺ㄚ㇌7</strong><small id="dims">Creador · 工V龱尺ㄚ㇌7</small></div><span id="status">INICIO</span><button id="tools" aria-label="Herramientas">⋯</button></header>
-<section id="menu" hidden>
-<button id="history">Historial</button><button id="scripts">Scripts .py</button><button id="doctor" class="accent">Diagnóstico</button>
-<button id="smaller">A −</button><button id="larger">A +</button><button id="keyboard">Teclado</button>
-<button id="copy">Copiar</button><button id="paste">Pegar</button><button id="clear">Limpiar</button>
-<button class="accent" id="repair">Comprobar</button><button class="accent" id="ubuntu">Ubuntu</button><button id="report">Ver registro</button>
-<button id="theme">Tema</button><button id="type">Fuente</button><button id="height">Teclas</button>
-<button id="update">Índices APT</button><button id="checkpip">Revisar pip</button><button id="extras" class="accent">Archivos</button></section>
-<aside id="aptPanel" hidden><div><b id="aptTitle"></b><small id="aptDetail"></small></div><button id="aptHide" aria-label="Ocultar aviso">×</button></aside>
-<main></main><footer><div id="extra" class="keys" hidden></div><div class="keys" id="keys"></div></footer>
-<script src="xterm.js"></script><script src="addon-fit.js"></script>
+<header><img src="logo.png" alt=""><div><strong>Termux 工V龱尺ㄚ㇌7</strong><small id="dims"></small></div><span id="status" class="off">Inicio</span><button id="tools" aria-label="Herramientas" aria-haspopup="dialog">⋯</button></header>
+<aside id="aptPanel" class="bar" role="status" hidden><div><b id="aptTitle"></b><small id="aptDetail"></small></div><button id="aptHide" aria-label="Ocultar aviso">×</button></aside>
+<main><button id="down" aria-label="Ir al final" hidden>↓</button></main>
+<section id="searchBar" class="bar" hidden><input id="query" aria-label="Buscar en la salida" placeholder="Buscar en la salida" autocapitalize="off" autocomplete="off" spellcheck="false"><small id="found" aria-live="polite"></small><button id="prev" aria-label="Anterior">↑</button><button id="next" aria-label="Siguiente">↓</button><button id="searchClose" aria-label="Cerrar búsqueda">×</button></section>
+<section id="offerBar" class="bar" hidden><div><b>Cuando veas el cursor listo</b><small id="offerText"></small></div><button id="offerRun" class="wide">Ejecutar</button><button id="offerClose" aria-label="Descartar">×</button></section>
+<section id="endBar" class="bar" hidden><div><b id="endTitle">Sesión terminada</b><small>Puedes copiar la salida antes de continuar.</small></div><button id="restart" class="wide">Nueva sesión</button></section>
+<footer><div id="extra" class="keys" hidden></div><div class="keys" id="keys"></div></footer>
+<div id="shade" hidden></div>
+<section id="menu" class="sheet" role="dialog" aria-label="Herramientas" hidden>
+<div class="top"><b>Herramientas</b><button data-close aria-label="Cerrar">×</button></div>
+<div class="grid"><button id="copy">Copiar</button><button id="paste">Pegar</button><button id="search">Buscar</button>
+<button id="copyAll">Copiar todo</button><button id="links">Enlaces</button><button id="clear">Limpiar</button>
+<button id="keyboard">Teclado</button><button id="extras" class="main">Archivos</button><button id="snippets" class="main">Mis comandos</button></div>
+<h2>Trabajo</h2>
+<div class="grid"><button id="ubuntu" class="main">Ubuntu</button><button id="scripts">Scripts .py</button><button id="history">Historial</button></div>
+<h2>Mantenimiento</h2>
+<div class="grid"><button id="doctor">Diagnóstico</button><button id="repair">Comprobar</button><button id="report">Ver registro</button>
+<button id="update">Índices APT</button><button id="checkpip">Revisar pip</button></div>
+<h2>Aspecto</h2>
+<div class="grid" id="themes"></div>
+<h2>Texto y teclado</h2>
+<div class="grid"><button id="smaller" aria-label="Reducir texto">A −</button><button id="larger" aria-label="Aumentar texto">A +</button><button id="type">Negrita</button>
+<button id="height">Teclas</button><button id="haptic">Vibración</button><button id="awake">No apagar pantalla</button></div>
+</section>
+<section id="listSheet" class="sheet" role="dialog" aria-labelledby="listTitle" hidden>
+<div class="top"><b id="listTitle"></b><button data-close aria-label="Cerrar">×</button></div>
+<div id="list"></div>
+<form id="snippetForm" hidden><h2>Guardar un comando</h2><textarea id="snippetText" aria-label="Comando" maxlength="2000" autocapitalize="off" spellcheck="false"></textarea><div class="grid"><button class="main">Guardar</button></div></form>
+</section>
+<script src="xterm.js"></script><script src="addon-fit.js"></script><script src="addon-search.js"></script>
 <script>
-const $=id=>document.getElementById(id),state=$('status')
-let font=14,ctrl=false,alt=false
-try{font=Math.min(24,Math.max(9,Number(localStorage.ivFont)||14))}catch(e){}
-const term=new Terminal({fontSize:font,fontFamily:'monospace',cursorBlink:true,scrollback:5000,
- theme:{background:'#080d18',foreground:'#e1eaff',cursor:'#54ffdb',green:'#56fbc1',cyan:'#52dcff',magenta:'#de8aff',blue:'#859dff'}})
-const fit=new FitAddon.FitAddon()
-term.loadAddon(fit)
-term.open(document.querySelector('main'))
+const $=id=>document.getElementById(id),state=$('status'),screen=document.querySelector('main')
+const load=(k,fallback)=>{try{const v=JSON.parse(localStorage[k]);return v??fallback}catch(e){return fallback}}
+const save=(k,v)=>{try{localStorage[k]=JSON.stringify(v)}catch(e){}}
+let font=Math.min(28,Math.max(8,Number(load('ivFont',14))||14)),ctrl=0,alt=0 // 0 off, 1 next key, 2 locked
+const term=new Terminal({fontSize:font,fontFamily:'monospace',cursorBlink:true,scrollback:10000,allowProposedApi:true})
+const fit=new FitAddon.FitAddon(),finder=new SearchAddon.SearchAddon()
+term.loadAddon(fit);term.loadAddon(finder)
+term.open(screen)
 let guest=false
 term.onTitleChange(title=>{
  if(title!=='ivory-ubuntu' && title!=='ivory-bash')return
  guest=title==='ivory-ubuntu'
- state.textContent=guest?'● UBUNTU':'● BASH'
- state.style.color=guest?'#ffb579':'#58f8ce'
+ state.textContent=guest?'Ubuntu':'Bash'
+ state.className=guest?'guest':''
  $('ubuntu').textContent=guest?'Volver a Bash':'Ubuntu'
  $('report').textContent=guest?'Registro APT':'Ver registro'
 })
 let lastCols=0,lastRows=0
-function layout(){fit.fit();if(lastCols===term.cols&&lastRows===term.rows)return;lastCols=term.cols;lastRows=term.rows;$('dims').textContent='Creador · 工V龱尺ㄚ㇌7  /  '+term.cols+' × '+term.rows;Shell.size(term.cols,term.rows)}
+function layout(){fit.fit();if(lastCols===term.cols&&lastRows===term.rows)return;lastCols=term.cols;lastRows=term.rows;$('dims').textContent=term.cols+' × '+term.rows+' · texto '+font;Shell.size(term.cols,term.rows)}
 let hiddenBusy=false
 function aptStatus(title,detail,done,result='neutral'){
  if(done)hiddenBusy=false
  $('aptTitle').textContent=title
  $('aptDetail').textContent=detail||'Esperando actividad de dpkg'
- $('aptPanel').style.color=result==='ok'?'#5dffdb':result==='error'?'#ff899e':done?'#a6ceff':'#ffd2a0'
+ $('aptPanel').className='bar '+(result==='ok'||result==='error'?result:done?'neutral':'')
  $('aptPanel').hidden=hiddenBusy
  $('aptPanel').dataset.done=String(done)
  layout()
@@ -79,8 +127,14 @@ $('aptHide').onclick=()=>{
  $('aptPanel').hidden=true
  layout()
 }
-function ready(){state.textContent='● BASH';term.clear();layout();term.focus()}
-function ended(){state.textContent='FIN';term.writeln('\r\nSesión cerrada. Vuelve atrás para abrir otra.')}
+function ready(){state.textContent='Bash';state.className='';$('endBar').hidden=true;term.clear();layout();term.focus()}
+function ended(code=0){
+ state.textContent='Fin';state.className='off'
+ $('endTitle').textContent=code?'Sesión terminada · código '+code:'Sesión terminada'
+ $('endBar').hidden=false;$('offerBar').hidden=true
+ term.options.cursorBlink=false;layout()
+}
+$('restart').onclick=()=>Shell.restart()
 function decodeBlock(data){
  if(typeof Uint8Array.fromBase64==='function')return Uint8Array.fromBase64(data)
  const raw=atob(data),bytes=new Uint8Array(raw.length)
@@ -89,44 +143,84 @@ function decodeBlock(data){
 }
 function feed(data,seq){term.write(decodeBlock(data),()=>Shell.ack(seq))}
 function latch(){
- $('CTRL').setAttribute('aria-pressed',String(ctrl))
- $('ALT').setAttribute('aria-pressed',String(alt))
+ for(const [id,v] of [['CTRL',ctrl],['ALT',alt]]){
+  $(id).setAttribute('aria-pressed',String(v>0));$(id).classList.toggle('lock',v===2)
+ }
 }
+function release(){if(ctrl===1)ctrl=0;if(alt===1)alt=0;latch()}
 function send(s){
  if(ctrl && s.length===1 && /[a-z@-_ ]/i.test(s))s=String.fromCharCode(s.toUpperCase().charCodeAt(0)&31)
  if(alt)s='\x1b'+s
- ctrl=alt=false;latch();Shell.send(s)
+ release();Shell.send(s)
+}
+// Cursor keys depend on the mode requested by vim, less, htop and similar programs.
+function cursorKey(letter){
+ const mod=1+(alt?2:0)+(ctrl?4:0)
+ const seq=mod>1?'\x1b[1;'+mod+letter:(term.modes.applicationCursorKeysMode?'\x1bO':'\x1b[')+letter
+ release();Shell.send(seq)
 }
 term.onData(send)
-function key(row,label,fn,style=''){
+let vibrate=load('ivHaptic',true)===true
+function key(row,label,fn,style='',repeat=false){
  const b=document.createElement('button')
+ let wait=0,timer=0,held=false
+ const stop=()=>{clearTimeout(wait);clearInterval(timer)}
  b.textContent=b.id=label;b.className=style
  b.onmousedown=e=>e.preventDefault()
- b.onclick=()=>{fn();term.focus()}
+ b.oncontextmenu=e=>e.preventDefault()
+ b.onpointerdown=()=>{
+  held=false;stop()
+  if(vibrate)Shell.tick()
+  if(repeat)wait=setTimeout(()=>{held=true;timer=setInterval(fn,55)},380)
+ }
+ b.onpointerup=b.onpointercancel=b.onpointerleave=stop
+ b.onclick=()=>{if(!held)fn();held=false;term.focus()}
  $(row).append(b)
 }
+let tapped={}
+const modifier=(id,v)=>{const now=Date.now(),twice=now-(tapped[id]||0)<350;tapped[id]=now;return v===1&&twice?2:v?0:1}
 key('keys','ESC',()=>send('\x1b'),'mod')
 key('keys','TAB',()=>send('\t'))
-key('keys','CTRL',()=>{ctrl=!ctrl;latch()},'mod')
-key('keys','ALT',()=>{alt=!alt;latch()},'mod')
-key('keys','↑',()=>send('\x1b[A'),'arrow')
-key('keys','PGUP',()=>term.scrollPages(-1))
-key('keys','⋮⋮',()=>{$('extra').hidden=!$('extra').hidden;layout()},'accent arrow')
-for(const [k,v] of [['^C','\x03'],['HOME','\x1b[H'],['←','\x1b[D'],['↓','\x1b[B'],['→','\x1b[C'],['PGDN',null],['↵','\r']])
- key('keys',k,()=>v?send(v):term.scrollPages(1),k==='↵'?'arrow accent':k==='^C'?'mod':k.length===1?'arrow':'')
-for(const [k,v] of [['END','\x1b[F'],['DEL','\x1b[3~'],['^D','\x04'],['^Z','\x1a'],['^L','\x0c'],['^A','\x01'],['^E','\x05']])key('extra',k,()=>send(v),'mod')
-for(const k of ['/','-','~','|','&','$','_'])key('extra',k,()=>send(k),'arrow')
-const menu=$('menu')
-$('tools').onclick=()=>{menu.hidden=!menu.hidden}
-document.querySelector('main').addEventListener('pointerdown',()=>menu.hidden=true)
-function zoom(n){
- term.options.fontSize=font=Math.max(9,Math.min(24,font+n))
- try{localStorage.ivFont=font}catch(e){}
- layout()
+key('keys','CTRL',()=>{ctrl=modifier('CTRL',ctrl);latch()},'mod')
+key('keys','ALT',()=>{alt=modifier('ALT',alt);latch()},'mod')
+key('keys','↑',()=>cursorKey('A'),'arrow',true)
+// Full-screen programs have no scrollback: give them the real page keys.
+const pageKey=n=>term.buffer.active.type==='alternate'?send(n<0?'\x1b[5~':'\x1b[6~'):term.scrollPages(n)
+key('keys','PGUP',()=>pageKey(-1),'',true)
+key('keys','⋮⋮',()=>{$('extra').hidden=!$('extra').hidden;layout()},'arrow')
+key('keys','^C',()=>send('\x03'),'mod')
+key('keys','HOME',()=>cursorKey('H'))
+key('keys','←',()=>cursorKey('D'),'arrow',true)
+key('keys','↓',()=>cursorKey('B'),'arrow',true)
+key('keys','→',()=>cursorKey('C'),'arrow',true)
+key('keys','PGDN',()=>pageKey(1),'',true)
+key('keys','↵',()=>send('\r'),'arrow')
+key('extra','END',()=>cursorKey('F'))
+key('extra','DEL',()=>send('\x1b[3~'),'',true)
+for(const [k,v] of [['^D','\x04'],['^Z','\x1a'],['^L','\x0c'],['^A','\x01'],['^E','\x05']])key('extra',k,()=>send(v),'mod')
+for(const k of ['/','-','~','|','&','$','_','"',"'",'*','=','<','>','\\'])key('extra',k,()=>send(k),'arrow')
+
+function closeSheets(){$('menu').hidden=$('listSheet').hidden=$('shade').hidden=true}
+function openSheet(id){closeSheets();$('shade').hidden=$(id).hidden=false;$(id).scrollTop=0}
+// Android's back button closes the top layer before offering to leave.
+function goBack(){
+ if(!$('shade').hidden){closeSheets();return true}
+ if(!$('searchBar').hidden){closeSearch();return true}
+ return false
 }
-$('smaller').onclick=()=>zoom(-1)
-$('larger').onclick=()=>zoom(1)
-function action(id,fn){$(id).onclick=()=>{menu.hidden=true;ctrl=alt=false;latch();fn()}}
+$('tools').onclick=()=>openSheet('menu')
+$('shade').onclick=closeSheets
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeSheets)
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('shade').hidden){e.preventDefault();e.stopPropagation();closeSheets()}},true)
+function setFont(n){
+ n=Math.max(8,Math.min(28,Math.round(n)))
+ if(n===font)return
+ term.options.fontSize=font=n;save('ivFont',font)
+ lastCols=0;layout()
+}
+$('smaller').onclick=()=>setFont(font-1)
+$('larger').onclick=()=>setFont(font+1)
+function action(id,fn){$(id).onclick=()=>{closeSheets();ctrl=alt=0;latch();fn()}}
 action('history',()=>{term.focus();send('\x12')})
 action('scripts',()=>insertText("pwd && find . -maxdepth 1 -type f -iname '*.py' -print | sort"))
 action('doctor',()=>insertText(guest?
@@ -134,44 +228,160 @@ action('doctor',()=>insertText(guest?
  'pwd; df -h .; ubuntu --check && ubuntu --pip-check'))
 action('keyboard',()=>{term.focus();Shell.keyboard()})
 action('clear',()=>term.clear())
-action('copy',()=>{
+// Join wrapped rows so that long commands and URLs stay in one piece.
+function textLines(from,to){
  const buf=term.buffer.active,lines=[]
- for(let i=0;i<term.rows;i++){const line=buf.getLine(buf.viewportY+i);if(line)lines.push(line.translateToString(true))}
- Shell.copy(term.getSelection()||lines.join('\n').trimEnd())
+ for(let i=from;i<to;i++){
+  const line=buf.getLine(i);if(!line)continue
+  const next=buf.getLine(i+1),text=line.translateToString(!(next&&next.isWrapped))
+  if(line.isWrapped&&lines.length)lines[lines.length-1]+=text;else lines.push(text)
+ }
+ return lines
+}
+action('copy',()=>{
+ const y=term.buffer.active.viewportY
+ Shell.copy(term.getSelection()||textLines(y,y+term.rows).join('\n').trimEnd())
 })
+action('copyAll',()=>Shell.copy(textLines(0,term.buffer.active.length).join('\n').trimEnd().slice(-50000)))
 action('paste',()=>Shell.paste())
 action('extras',()=>Shell.extras())
 action('checkpip',()=>insertText(guest?'python -Im pip check':'ubuntu --pip-check'))
+
+const marks={matchBackground:'#5b4b00',matchOverviewRuler:'#c9a400',activeMatchBackground:'#b35c00',activeMatchColorOverviewRuler:'#ff9d3d'}
+function find(back,incremental=false){
+ const q=$('query').value
+ if(!q){finder.clearDecorations();$('found').textContent='';return}
+ finder[back?'findPrevious':'findNext'](q,{decorations:marks,incremental})
+}
+finder.onDidChangeResults(r=>$('found').textContent=!r.resultCount?'0':r.resultIndex<0?r.resultCount+'+':(r.resultIndex+1)+'/'+r.resultCount)
+function closeSearch(){$('searchBar').hidden=true;finder.clearDecorations();term.clearSelection();layout();term.focus()}
+action('search',()=>{$('searchBar').hidden=false;layout();$('query').focus();$('query').select();find(true)})
+$('query').oninput=()=>find(true)
+$('query').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();find(!e.shiftKey)}else if(e.key==='Escape')closeSearch()}
+$('prev').onclick=()=>find(true);$('next').onclick=()=>find(false)
+$('searchClose').onclick=closeSearch
+
+function showList(title,rows,empty,form=false){
+ $('listTitle').textContent=title;$('list').replaceChildren();$('snippetForm').hidden=!form
+ for(const [text,use,label,other] of rows){
+  const row=document.createElement('div'),a=document.createElement('button'),b=document.createElement('button')
+  row.className='row';a.textContent=text;b.textContent=label;a.onclick=use;b.onclick=other
+  b.setAttribute('aria-label',label+' '+text);row.append(a,b);$('list').append(row)
+ }
+ if(!rows.length){const p=document.createElement('p');p.className='empty';p.textContent=empty;$('list').append(p)}
+ openSheet('listSheet')
+}
+function findLinks(){
+ const buf=term.buffer.active,text=textLines(Math.max(0,buf.length-2000),buf.length).join('\n'),seen=new Set()
+ for(const m of text.match(/https?:\/\/[^\s"'<>`|\\^{}\u2500-\u257f]+/gi)||[]){
+  let url=m.replace(/[.,;:!?\])]+$/,'')
+  const opened=(m.match(/\(/g)||[]).length
+  if(opened&&m.startsWith(url+')'))url+=')'
+  // Servers announce the wildcard address, which a browser cannot open.
+  url=url.replace(/^(https?:\/\/)(0\.0\.0\.0|\[::\])(?=[:\/]|$)/i,'$1localhost')
+  seen.delete(url);seen.add(url)
+ }
+ return [...seen].reverse().slice(0,40)
+}
+action('links',()=>showList('Enlaces',findLinks().map(u=>[u,()=>{closeSheets();Shell.open(u)},'Copiar',()=>{closeSheets();Shell.copy(u)}]),
+ 'No hay direcciones web en la salida reciente. Las que muestren tus programas aparecerán aquí.'))
+
+let snippets=load('ivSnippets',null)
+if(!Array.isArray(snippets))snippets=['ls -lah','df -h .','git status','python3 -m http.server 8000']
+snippets=snippets.filter(s=>typeof s==='string'&&s).slice(0,60)
+function showSnippets(){
+ showList('Mis comandos',snippets.map(s=>[s,()=>{closeSheets();insertText(s)},'Borrar',()=>{snippets=snippets.filter(x=>x!==s);save('ivSnippets',snippets);showSnippets()}]),
+ 'Aún no hay comandos guardados. Escribe uno abajo para tenerlo siempre a mano.',true)
+}
+action('snippets',showSnippets)
+$('snippetForm').onsubmit=e=>{
+ e.preventDefault()
+ const s=$('snippetText').value.trim();if(!s)return
+ snippets=[s,...snippets.filter(x=>x!==s)].slice(0,60);save('ivSnippets',snippets);$('snippetText').value='';showSnippets()
+}
+
+let offered=''
+function offer(cmd){offered=cmd;$('offerText').textContent=cmd;$('offerBar').hidden=false;layout()}
+function closeOffer(){offered='';$('offerBar').hidden=true;layout();term.focus()}
+$('offerClose').onclick=closeOffer
+$('offerRun').onclick=()=>{
+ if(term.buffer.active.type==='alternate'){$('offerText').textContent='Cierra antes el programa abierto · '+offered;return}
+ const cmd=offered;closeOffer();ctrl=alt=0;latch();insertText(cmd);Shell.send('\r')}
+
+// name, background, text, accent, panel, key, line, muted, modifier, warning, text on accent, 16 ANSI colours
 const palettes=[
- ['Neón','#080d18','#e1eaff','#54ffdb'],
- ['Ámbar','#181108','#ffe9c2','#ffc35d'],
- ['Alto contraste','#000000','#ffffff','#00ff92']
+ ['Neón','#080d18','#e1eaff','#54ffdb','#0f1729','#1a263e','#2b3956','#a6b1cc','#d9afff','#ffb579','#081822','#1c2740 #ff6f88 #56fbc1 #ffd479 #859dff #de8aff #52dcff #d5def5 #66769c #ff98aa #8dffd6 #ffe5a6 #aebcff #ecb3ff #96eaff #ffffff'],
+ ['Ámbar','#181108','#ffe9c2','#ffc35d','#231a0e','#33260f','#574322','#cdb58c','#ff9f6e','#ff9f6e','#241700','#33270f #ff7a5c #b9d468 #ffc35d #8fb4d9 #e79ac0 #86cdbb #f4dfb8 #8d7750 #ff9d85 #d3ea8c #ffd98f #b3cfec #f5bcd6 #abe3d4 #fff6e3'],
+ ['Contraste','#000000','#ffffff','#00ff92','#000000','#161616','#7a7a7a','#d0d0d0','#ffd400','#ffd400','#000000','#3a3a3a #ff6060 #00ff92 #ffe600 #7db2ff #ff8cff #3df5ff #ffffff #909090 #ff9090 #7dffc4 #fff27a #b0d0ff #ffb8ff #9dfaff #ffffff'],
+ ['Violeta','#1a1626','#f0eafc','#c4a7ff','#231d33','#312847','#4a3d68','#b3a7cd','#ff9ecb','#ffc58a','#1d1233','#382f50 #ff7b93 #8ee6a8 #ffd98a #9fb0ff #d8a2ff #8adcf0 #e6def5 #7d709b #ff9fb1 #b1f2c4 #ffe7b3 #c0ccff #e8c6ff #b3ecf8 #ffffff'],
+ ['Bosque','#0e1713','#e0ede4','#8fdb9a','#15211b','#20312a','#35493f','#a3b8ab','#e3c27a','#f0b271','#0c1f12','#26382f #ec8278 #8fdb9a #e3c27a #86b6de #cda0d8 #7fd1c4 #d6e4da #71877a #f5a59d #b4eabc #f0d9a2 #abd0ef #e0bfe8 #a6e4da #ffffff'],
+ ['Claro','#fbfcfe','#1c2536','#00695f','#eef2f8','#ffffff','#bcc7d8','#526077','#7a2fa8','#974300','#ffffff','#1c2536 #b3193a #1a6e35 #855200 #1f52b5 #8a2f9e #006a78 #5b6678 #465166 #c92449 #1f7d3e #935c00 #2b62cf #9c3bb1 #00717f #2f3a4d']
 ]
-const fonts=['monospace','"Roboto Mono", "Droid Sans Mono", monospace']
+const ansi='black red green yellow blue magenta cyan white brightBlack brightRed brightGreen brightYellow brightBlue brightMagenta brightCyan brightWhite'.split(' ')
+const vars=['bg','fg','accent','panel','key','line','muted','mod','warn','on']
 const heights=[42,49,36]
-let prefs=[0,0,0]
-try{const saved=JSON.parse(localStorage.ivStyle);prefs=prefs.map((_,i)=>Number.isInteger(saved[i]) && saved[i]>=0 && saved[i]<[3,2,3][i]?saved[i]:0)}catch(e){}
+// Older versions stored [theme, type, height], in this same order.
+const limits=[palettes.length,2,heights.length]
+const stored=load('ivStyle',[])
+const prefs=limits.map((n,i)=>Array.isArray(stored)&&Number.isInteger(stored[i])&&stored[i]>=0&&stored[i]<n?stored[i]:0)
+palettes.forEach((p,i)=>{
+ const b=document.createElement('button'),dot=document.createElement('i')
+ b.className='swatch';dot.style.cssText='background:'+p[3]+';border-color:'+p[1]
+ b.append(dot,p[0]);b.onclick=()=>{prefs[0]=i;styleTerminal()};$('themes').append(b)
+})
 function styleTerminal(){
- const [name,bg,fg,accent]=palettes[prefs[0]]
- term.options.theme=Object.assign({},term.options.theme,{background:bg,foreground:fg,cursor:accent})
- term.options.fontFamily=fonts[prefs[1]]
+ const p=palettes[prefs[0]]
+ vars.forEach((v,i)=>document.documentElement.style.setProperty('--'+v,p[i+1]))
+ const theme={background:p[1],foreground:p[2],cursor:p[3],cursorAccent:p[1],selectionBackground:p[3]+'55'}
+ p[11].split(' ').forEach((c,i)=>theme[ansi[i]]=c)
+ term.options.theme=theme
  term.options.fontWeight=prefs[1]?'bold':'normal'
- document.body.style.background=bg
- document.querySelector('strong').style.color=accent
  const h=heights[prefs[2]]
  document.querySelectorAll('.keys button').forEach(b=>b.style.height='min('+h+'px,11vh)')
- $('theme').textContent=name
- $('type').textContent=prefs[1]?'Negrita':'Normal'
- $('height').textContent='Teclas '+h
- try{localStorage.ivStyle=JSON.stringify(prefs)}catch(e){}
+ ;[...$('themes').children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===prefs[0])))
+ $('type').setAttribute('aria-pressed',String(!!prefs[1]))
+ $('height').textContent='Teclas '+['medias','altas','bajas'][prefs[2]]
+ save('ivStyle',prefs)
+ Shell.bars(p[4],p[0]==='Claro')
  layout()
 }
-;['theme','type','height'].forEach((id,i)=>$(id).onclick=()=>{prefs[i]=(prefs[i]+1)%[3,2,3][i];styleTerminal()})
+;['type','height'].forEach((id,i)=>$(id).onclick=()=>{prefs[i+1]=(prefs[i+1]+1)%limits[i+1];styleTerminal()})
 styleTerminal()
+let awake=load('ivAwake',false)===true
+function toggles(){$('haptic').setAttribute('aria-pressed',String(vibrate));$('awake').setAttribute('aria-pressed',String(awake));Shell.awake(awake)}
+$('haptic').onclick=()=>{save('ivHaptic',vibrate=!vibrate);toggles();if(vibrate)Shell.tick()}
+$('awake').onclick=()=>{save('ivAwake',awake=!awake);toggles()}
+toggles()
 function insertText(text){term.focus();term.paste(text)}
 for(const [id,cmd] of [['repair','reparar-ubuntu'],['ubuntu','ubuntu'],['update','ubuntu --update'],['report','for f in ~/ivory-tools.log ~/ivory-ubuntu.log; do if [ -f "$f" ]; then tail -v -n 25 "$f"; fi; done']]){
  action(id,()=>insertText(guest?({ubuntu:'exit',repair:'dpkg --audit',update:'apt update',report:'if [ -s /var/log/apt/term.log ]; then tail -n 25 /var/log/apt/term.log; elif [ -s /var/log/dpkg.log ]; then tail -n 25 /var/log/dpkg.log; else echo "Todavía no hay registros de instalación"; fi'})[id]:cmd))
 }
+
+// Two fingers change the text size. In full-screen programs one finger scrolls.
+let pinch=0,pinchFont=0,dragY=0
+const spread=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY)
+screen.addEventListener('touchstart',e=>{
+ if(e.touches.length===2){pinch=spread(e.touches);pinchFont=font;e.stopPropagation()}
+ else dragY=e.touches[0].clientY
+},{capture:true,passive:true})
+screen.addEventListener('touchmove',e=>{
+ if(e.touches.length===2&&pinch){
+  e.preventDefault();e.stopPropagation();setFont(pinchFont*spread(e.touches)/pinch)
+ }else if(!pinch&&term.buffer.active.type==='alternate'){
+  e.preventDefault();e.stopPropagation()
+  const row=screen.clientHeight/term.rows,n=Math.trunc((e.touches[0].clientY-dragY)/row)
+  if(n){
+   dragY+=n*row
+   Shell.send(((term.modes.applicationCursorKeysMode?'\x1bO':'\x1b[')+(n>0?'A':'B')).repeat(Math.min(20,Math.abs(n))))
+  }
+ }else if(pinch){e.preventDefault();e.stopPropagation()}
+},{capture:true,passive:false})
+for(const type of ['touchend','touchcancel'])screen.addEventListener(type,e=>{if(!e.touches.length)pinch=0},{capture:true,passive:true})
+const jump=()=>{const b=term.buffer.active;$('down').hidden=b.viewportY>=b.baseY}
+screen.querySelector('.xterm-viewport').addEventListener('scroll',()=>requestAnimationFrame(jump),{passive:true})
+term.onWriteParsed(jump)
+$('down').onclick=()=>{term.scrollToBottom();term.focus()}
+
 let resizeFrame=0
 window.onresize=()=>{
  if(!resizeFrame)resizeFrame=requestAnimationFrame(()=>{resizeFrame=0;layout()})

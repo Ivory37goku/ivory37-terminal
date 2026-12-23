@@ -4,7 +4,7 @@ out/
 node_modules/
 assets/bootstrap.zip
 assets/xterm.*
-assets/addon-fit.js
+assets/addon-*.js
 assets/LICENSES.txt
 original.zip
 *.jks
