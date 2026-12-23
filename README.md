@@ -23,6 +23,7 @@ Terminal para Android ARM64 con Bash y Ubuntu 24.04 LTS. También ofrece una edi
 - Seis temas, tamaño de texto con dos dedos y teclas que se repiten al mantenerlas pulsadas.
 - Explorador con editor de texto y ejecución de scripts de Python, Bash y Node.js.
 - Sesiones que mantienen el proceso mientras la aplicación Android permanece en segundo plano.
+- Botón **Salir** en la notificación para cerrar la app y todos sus procesos.
 - Edición portátil BashKit para Windows, Linux y navegador.
 
 La sesión portátil usa un sistema de archivos virtual que se reinicia al cerrarla. Guarda los scripts en el dispositivo si quieres conservarlos entre sesiones. La edición portátil no instala Ubuntu ni administra el sistema anfitrión.

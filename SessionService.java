@@ -50,6 +50,7 @@ public final class SessionService extends Service {
     // view must not decode the logo or publish the same notification again.
     private int noticeMode;
     private void refresh(){
+        if(exiting)return;
         int next=active?2:sessions.isEmpty()?0:1;
         if(next==noticeMode)return;
         if(next==0){
@@ -67,13 +68,78 @@ public final class SessionService extends Service {
             .setSmallIcon(R.drawable.ic_session)
             .setLargeIcon(Icon.createWithResource(this,R.drawable.logo))
             .setColor(0xff00bda6).setContentTitle(title)
-            .setContentText("Toca para volver a tu sesión")
+            .setContentText(forceUntil==0?"Toca para volver a tu sesión":"Instalación en curso. Pulsa Salir otra vez para cortarla.")
+            .addAction(new Notification.Action.Builder(Icon.createWithResource(this,R.drawable.ic_session),"Salir",
+                PendingIntent.getService(this,40,new Intent(this,SessionService.class).setAction(EXIT),
+                    PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT)).build())
             .setContentIntent(back).setCategory(Notification.CATEGORY_SERVICE)
             .setVisibility(Notification.VISIBILITY_PRIVATE)
             .setOngoing(true).setOnlyAlertOnce(true).setShowWhen(false);
         if(Build.VERSION.SDK_INT>=31)b.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE);
         startForeground(NOTICE,b.build());
         noticeMode=next;
+    }
+    private static final String EXIT="com.ivry37.EXIT";
+    private boolean exiting;
+    private long forceUntil;
+    // Interrupting dpkg can damage Ubuntu, so an installation needs a second press.
+    private void requestExit(){
+        if(exiting)return;
+        if(busy() && SystemClock.elapsedRealtime()>=forceUntil){
+            long until=forceUntil=SystemClock.elapsedRealtime()+10000;
+            noticeMode=0;
+            refresh();
+            ui.postDelayed(()->{
+                if(exiting || forceUntil!=until)return;
+                forceUntil=0;noticeMode=0;
+                refresh();
+            },10000);
+            return;
+        }
+        exit();
+    }
+    private synchronized void exit(){
+        exiting=true;
+        generation++;
+        // Close the screens first: Android could otherwise reopen one when its process ends.
+        for(ActivityManager.AppTask task:getSystemService(ActivityManager.class).getAppTasks()){
+            try{task.finishAndRemoveTask();}catch(RuntimeException ignored){}
+        }
+        if(monitor!=null){monitor.stop();monitor=null;}
+        active=false;
+        signalAll(1); // SIGHUP lets shells save their history
+        closePty();
+        stopForeground(STOP_FOREGROUND_REMOVE);
+        getSystemService(NotificationManager.class).cancel(38);
+        noticeMode=0;
+        stopSelf();
+        // A plain thread: onDestroy may clear the handler before the time is up.
+        new Thread(()->{
+            SystemClock.sleep(800);
+            signalAll(9);
+            android.os.Process.killProcess(android.os.Process.myPid());
+        },"exit").start();
+    }
+    /** Every process of this app's own user, except this one. The interface only gets the final signal. */
+    private void signalAll(int signal){
+        String[] names=new File("/proc").list();
+        if(names==null)return;
+        for(String name:names){
+            if(!name.matches("[0-9]+"))continue;
+            int pid=Integer.parseInt(name);
+            try{
+                if(pid==android.os.Process.myPid() || android.system.Os.stat("/proc/"+name).st_uid!=android.os.Process.myUid())continue;
+                if(signal!=9 && isInterface(name))continue;
+                android.system.Os.kill(pid,signal);
+            }catch(android.system.ErrnoException gone){}
+        }
+    }
+    private boolean isInterface(String pid){
+        try(FileInputStream in=new FileInputStream("/proc/"+pid+"/cmdline")){
+            byte[] data=new byte[256];
+            int n=in.read(data);
+            return n>0 && new String(data,0,n,java.nio.charset.StandardCharsets.UTF_8).split("\0")[0].split(":")[0].equals(getPackageName());
+        }catch(IOException e){return true;}
     }
     public void onCreate(){super.onCreate();channel(this);}
     public IBinder onBind(Intent intent){
@@ -140,12 +206,13 @@ public final class SessionService extends Service {
     private final ThreadPoolExecutor writer=new ThreadPoolExecutor(1,1,0,TimeUnit.MILLISECONDS,new ArrayBlockingQueue<Runnable>(128));
 
     @Override public int onStartCommand(Intent intent,int flags,int id){
+        if(intent!=null && EXIT.equals(intent.getAction())){requestExit();return START_NOT_STICKY;}
         if(!active)stopSelf(id);
         return START_NOT_STICKY;
     }
     boolean busy(){return monitor!=null && monitor.busy();}
     synchronized void attach(Main activity,int c,int r,boolean tools){
-        if(destroyed || view==activity)return;
+        if(destroyed || exiting || view==activity)return;
         if(view!=null && !view.isFinishing())view.finish();
         view=activity;
         readyView=null;
