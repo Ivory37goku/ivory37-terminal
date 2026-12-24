@@ -11,7 +11,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ExecutorService;
 
-public class Launcher extends Activity {
+public class Launcher extends LockedScreen {
     private final SessionService.Link notice=new SessionService.Link();
     private TextView log;
     private ScrollView scroll;
@@ -29,6 +29,12 @@ public class Launcher extends Activity {
             log.append(s);
             scroll.post(()->scroll.fullScroll(View.FOCUS_DOWN));
         });
+    }
+    private android.net.Uri shared;
+    private void openEasy(){
+        Intent i=new Intent(this,Easy.class);
+        if(shared!=null){i.setData(shared);shared=null;}
+        startActivity(i);
     }
     private void openTerminal(boolean tools){
         autoOpen=false;
@@ -56,7 +62,10 @@ public class Launcher extends Activity {
     private void enterIfReady(){
         if(resumed && autoOpen && !showSteps && full.isEnabled() && setup.isEnabled()
                 && !closed && !isFinishing() && (dialog==null || !dialog.isShowing())){
-            openTerminal(false);
+            autoOpen=false;
+            if(shared!=null){openEasy();return;}
+            if(getSharedPreferences("easy",0).getBoolean("expert",false))openTerminal(false);
+            else startActivity(new Intent(this,Easy.class));
         }
     }
     @Override protected void onPause(){
@@ -154,8 +163,8 @@ public class Launcher extends Activity {
         super.onRequestPermissionsResult(code,permissions,results);
         if(code==81)verifyAccess();
     }
-    private static File config(Activity a){return new File(a.getFilesDir(),"scripts-folder");}
-    static File current(Activity a){
+    private static File config(android.content.Context a){return new File(a.getFilesDir(),"scripts-folder");}
+    static File current(android.content.Context a){
         try{
             String path=new String(java.nio.file.Files.readAllBytes(config(a).toPath()),StandardCharsets.UTF_8);
             if(path.endsWith("\n"))path=path.substring(0,path.length()-1);
@@ -230,6 +239,14 @@ public class Launcher extends Activity {
     }
     public void onCreate(Bundle b){
         super.onCreate(b);
+        if(b==null && Intent.ACTION_SEND.equals(getIntent().getAction())){
+            try{
+                android.net.Uri incoming=getIntent().getParcelableExtra(Intent.EXTRA_STREAM);
+                if(incoming!=null && "content".equals(incoming.getScheme()) &&
+                    checkUriPermission(incoming,android.os.Process.myPid(),android.os.Process.myUid(),Intent.FLAG_GRANT_READ_URI_PERMISSION)==android.content.pm.PackageManager.PERMISSION_GRANTED)
+                    shared=incoming;
+            }catch(RuntimeException ignored){}
+        }
         SessionService.channel(this);
         LinearLayout box=new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
@@ -272,6 +289,8 @@ public class Launcher extends Activity {
         overview.setPadding(dp(14),dp(11),dp(14),dp(11));
         overview.setBackground(Ui.shape(this,Ui.PANEL,Ui.LINE,12));
         box.addView(overview,Ui.below(this,-2,14));
+        Button easy=Ui.primary(this,"▶   Modo fácil · ejecutar scripts",()->{if(ready(this))openEasy();else verifyAccess();});
+        box.addView(easy,Ui.below(this,dp(54),12));
         full=Ui.primary(this,"Abrir terminal",()->openTerminal(false));
         full.setTextSize(17);
         full.setAlpha(0.45f);

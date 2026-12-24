@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 export LC_ALL=C DEBIAN_FRONTEND=noninteractive
-packages=(git curl wget nano python3 python3-pip nodejs npm build-essential)
+packages=(git curl wget nano python3 python3-pip python3-venv openssh-client nodejs npm build-essential)
 missing=()
 # Todos los instaladores de la misma cuenta comparten el bloqueo.
 lock_dir="${XDG_STATE_HOME:-$HOME/.local/state}/ivory37"

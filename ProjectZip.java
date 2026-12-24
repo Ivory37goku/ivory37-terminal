@@ -24,8 +24,17 @@ final class ProjectZip {
         if(parts.length>48 || parts.length==0)throw new IOException("Ruta demasiado profunda");
         for(String s:parts)if(s.isEmpty() || s.equals(".") || s.equals(".."))throw new IOException("Ruta ZIP no válida");
     }
-    void pack(File root, OutputStream stream)throws IOException{
+    static final String MANIFEST=".ivory37-portable.json";
+    void pack(File root,OutputStream stream)throws IOException{pack(root,stream,null);}
+    void pack(File root,OutputStream stream,byte[] meta)throws IOException{
         try(ZipOutputStream zip=new ZipOutputStream(new BufferedOutputStream(stream))){
+            if(meta!=null){
+                if(new File(root,MANIFEST).exists())throw new IOException("Ya existe "+MANIFEST+" en la raíz");
+                validate(MANIFEST);
+                zip.putNextEntry(new ZipEntry(MANIFEST));
+                copy(new ByteArrayInputStream(meta),zip);
+                zip.closeEntry();
+            }
             walk(root,"",zip);
             if(count==0)throw new IOException("La carpeta está vacía");
         }

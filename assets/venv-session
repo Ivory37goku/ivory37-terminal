@@ -1,0 +1,31 @@
+# Runs once at the first interactive prompt, after /etc/profile sets PATH.
+# Keep the environment choice, never shell commands or activation file contents.
+_ivory_remember() {
+    local rc=$? now=${VIRTUAL_ENV:-/opt/ivory-python} tmp
+    if [[ $now != "$_ivory_last" ]]; then
+        _ivory_last=$now
+        if [[ $now == /opt/ivory-python ]]; then
+            rm -f -- "$HOME/.ivory37-venv"
+        elif [[ $now =~ ^/(root|opt|home)/[[:alnum:]_./+\ -]+$ && /$now/ != */../* && -f $now/pyvenv.cfg && -x $now/bin/python3 ]]; then
+            if tmp=$(mktemp "$HOME/.ivory37-venv.XXXXXXXX"); then
+                printf '%s\n' "$now" > "$tmp" && mv -f -- "$tmp" "$HOME/.ivory37-venv"
+            fi
+        fi
+    fi
+    return "$rc"
+}
+_ivory_last=${IVORY_INITIAL_ENV:-/opt/ivory-python}
+if [[ -n ${VIRTUAL_ENV:-} && -x "$VIRTUAL_ENV/bin/python3" ]]; then
+    [[ $PATH == "$VIRTUAL_ENV/bin:"* ]] || export PATH="$VIRTUAL_ENV/bin:$PATH"
+    if [[ $VIRTUAL_ENV != /opt/ivory-python ]] && ! declare -F deactivate >/dev/null; then
+        deactivate() {
+            export PATH="/opt/ivory-python/bin:${PATH#*:}"
+            export VIRTUAL_ENV=/opt/ivory-python
+            hash -r
+            unset -f deactivate
+        }
+        printf 'Entorno Python recuperado · %s\n' "$VIRTUAL_ENV"
+    fi
+fi
+_ivory_remember
+PROMPT_COMMAND=_ivory_remember

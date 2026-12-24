@@ -14,3 +14,29 @@ for (const native of [true,false]) {
   }
 }
 console.log('Salida binaria de terminal verificada')
+
+const commands=vm.createContext({})
+vm.runInContext(html.slice(html.indexOf('function pythonCommand('),html.indexOf('function preview(')),commands)
+const cmd=commands.pythonCommand
+assert.equal(cmd('install','rich, requests Rich'),'python -Im pip install Rich requests')
+assert.equal(cmd('upgrade','rich'),'python -Im pip install --upgrade rich')
+assert.equal(cmd('uninstall','rich'),'python -Im pip uninstall rich')
+assert.equal(cmd('outdated',''),'python -Im pip list --outdated')
+assert.equal(cmd('run','mi código.py'),"python './mi código.py'")
+assert.equal(cmd('find','datos.py'),"find . -maxdepth 1 -type f -iname '*datos*.py' -print | sort")
+for(const bad of ['--user','a;id','$(id)','../a',"a'b",'']){
+ assert.equal(cmd('install',bad),'')
+}
+for(const bad of ['../test.py',"a'b.py",'$(id).py','test.sh'])assert.equal(cmd('run',bad),'')
+console.log('Comandos de Python y pip verificados')
+assert.equal(cmd('activate','demo'),'source "$HOME/.venvs/demo"/bin/activate')
+assert.equal(cmd('deactivate',''),'deactivate')
+assert.equal(cmd('createEnv','../bad'),'')
+assert.equal(cmd('pypi','data science'),'https://pypi.org/search/?q=data%20science')
+assert.equal(cmd('pypi','$(id)'),'')
+const remote=html.slice(html.indexOf('function remoteCommand('),html.indexOf("$('connectGo').onclick"))
+vm.runInContext(remote,commands)
+assert.equal(commands.remoteCommand('demo','example.org','22','ssh'),'ssh -p 22 demo@example.org')
+assert.equal(commands.remoteCommand('demo','example.org','2222','sftp'),'sftp -P 2222 demo@example.org')
+for(const host of ['foo;bar','-oProxyCommand','foo bar','$(echo test)'])assert.equal(commands.remoteCommand('demo',host,'22','ssh'),'')
+assert.equal(commands.remoteCommand('demo','example.org','65536','ssh'),'')

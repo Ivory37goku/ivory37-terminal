@@ -98,3 +98,21 @@ Ubuntu > /dev/null
 touch -d '+1 second' "$tmp/ivory/resolv.conf"
 Ubuntu > /dev/null
 [[ $(wc -l < "$HOME/lookups") == 6 ]]
+
+# A persisted environment must work in the easy runner and Bash even when
+# its interpreter symlink only resolves inside Ubuntu.
+saved="/root/.venvs/prueba uno"
+envdir="$tmp/ivory/noble$saved"
+mkdir -p "$envdir/bin"
+touch "$envdir/pyvenv.cfg" "$envdir/paquete"
+ln -s /usr/bin/python3 "$envdir/bin/python3"
+printf '%s\n' "$saved" >"$tmp/ivory/noble/root/.ivory37-venv"
+python -V >"$tmp/run"
+grep -Fx "VIRTUAL_ENV=$saved" "$tmp/run"
+grep -Fx "$saved/bin/python3" "$tmp/run"
+ubuntu >"$tmp/selected"
+grep -Fx "VIRTUAL_ENV=$saved" "$tmp/selected"
+printf '%s\n' '/root/../../outside' >"$tmp/ivory/noble/root/.ivory37-venv"
+python -V >"$tmp/run"
+grep -Fx "VIRTUAL_ENV=/opt/ivory-python" "$tmp/run"
+test -f "$envdir/paquete"

@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' file:; style-src 'self' 'unsafe-inline' file:; img-src 'self' file: data:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; font-src file: 'self'; script-src 'self' 'unsafe-inline' file:; style-src 'self' 'unsafe-inline' file:; img-src 'self' file: data:">
 <title>Termux 工V龱尺ㄚ㇌7</title>
 <link rel="stylesheet" href="xterm.css">
 <style>
@@ -61,9 +61,82 @@ textarea{resize:vertical;min-height:62px;margin-bottom:7px}
 #down:active{color:var(--on)}
 @media(max-height:460px){header{padding:3px 8px}header img{width:28px;height:28px}header button{min-height:34px}main{margin:3px 4px}.sheet{max-height:94vh}.grid{grid-template-columns:repeat(6,minmax(0,1fr))}}
 @media(max-width:350px){header strong{font-size:13px}#status{padding:4px 6px}.keys button{font-size:11px}}
+#hub{width:min(94vw,420px);max-height:92vh;overflow:auto;padding:16px;border:1px solid #405578;border-radius:16px;background:#101b30;color:#dfebff;font-size:14px}
+#hub::backdrop{background:#030712bf}
+.bar{display:flex;align-items:center;justify-content:space-between}
+#closeHub{width:42px;font-size:22px}
+#hub label{display:block;margin:12px 0 6px}
+#hub input,#hub select,#preview{display:block;width:100%;background:#080d18;color:inherit;font:16px sans-serif;padding:11px;border:1px solid #405578;border-radius:8px}
+#preview{margin-top:14px;color:#75efee;font:13px/1.5 monospace;overflow-wrap:anywhere}
+#hub p{color:#bac9e2;line-height:1.45;font-size:13px}
+#insert{width:100%}button:disabled{opacity:.5}
+#sessions{display:flex;flex-wrap:wrap;padding:3px 6px;gap:4px;background:var(--panel);touch-action:pan-y}
+#sessions button{flex:1 0 106px;padding:0 3px;height:34px;font:600 13px monospace}
+#sessions button[aria-current=true]{background:var(--accent);color:var(--on)}
+#sessions #newTab,#sessions #closeTab{flex:0 0 38px;font-size:19px}
+#keySettings{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+#keySettings button{width:42px}
+#hub,#hub input,#hub select{background:var(--panel);color:var(--fg)}
+#hub p{color:var(--muted)}
+@font-face{font-family:'JetBrains Mono';src:url(jetbrains-mono.woff2)}
+@font-face{font-family:'Fira Code';src:url(fira-code.woff2)}
+#second{flex:1;min-height:0;display:flex;flex-direction:column}
+#mirror{flex:1;min-height:0;overflow:hidden}
+main.photo{background-size:cover;background-position:center}
+main.photo .xterm-viewport{opacity:var(--veil,.8)}
+dialog{background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:14px;width:min(92vw,420px)}
+dialog::backdrop{background:#0009}
+#connect select{padding:10px;width:100%}
+#sessions button,#swap{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#swap{flex:1}
+#filterList{margin:0 0 10px}
+.row button:first-child{white-space:pre-wrap}
+.focused header img,.focused header div,.focused #sessions,.focused footer{display:none}
+.focused header{justify-content:flex-end;padding:2px 6px}
+dialog h3{margin-top:0}
+#quickTools{color:var(--accent);font-size:21px}
+#easyMode{width:auto;flex:none;padding:0 10px;font:600 13px sans-serif;white-space:nowrap;border-color:var(--accent)}
+@media(max-width:440px){header img{display:none}header{gap:5px}}
+@media(max-width:360px){header div{display:none}#status{margin-right:auto}}
+@media(max-width:290px){#status{display:none}}
 </style>
-<header><img src="logo.png" alt=""><div><strong>Termux 工V龱尺ㄚ㇌7</strong><small id="dims"></small></div><span id="status" class="off">Inicio</span><button id="tools" aria-label="Herramientas" aria-haspopup="dialog">⋯</button></header>
+<header><img src="logo.png" alt=""><div><strong>Termux 工V龱尺ㄚ㇌7</strong><small id="dims"></small></div><span id="status" class="off">Inicio</span><button id="easyMode" type="button">Modo fácil</button><button id="quickTools" aria-label="Buscar herramientas">⌕</button><button id="tools" aria-label="Herramientas" aria-haspopup="dialog">⋯</button></header>
+<nav id="sessions" aria-label="Sesiones"></nav>
+<dialog id="renameDialog"><form id="renameForm"><h3>Nombre de la pestaña</h3>
+<input id="tabLabel" placeholder="Vacío para usar 工V龱尺ㄚ㇌7" maxlength="16" autocomplete="off">
+<p><button id="cancelRename" type="button">Cancelar</button> <button>Guardar</button></p></form></dialog>
+<dialog id="modifyDialog"><h3>Editar comando</h3><textarea id="modifyText" maxlength="2000" spellcheck="false"></textarea>
+<div class="grid"><button id="cmdCancel">Cancelar</button><button id="cmdDelete">Borrar</button><button id="cmdEdit">Guardar arriba</button></div></dialog>
+<dialog id="hub" aria-labelledby="hubTitle">
+<div class="bar"><strong id="hubTitle">Python · pip</strong><button id="closeHub" aria-label="Cerrar">×</button></div>
+<label for="operation">Acción</label>
+<select id="operation">
+<optgroup label="Paquetes">
+<option value="pypi">Buscar en PyPI</option><option value="install">Instalar</option><option value="upgrade">Actualizar</option>
+<option value="show">Ver detalles</option><option value="list">Ver instalados</option>
+<option value="outdated">Buscar actualizaciones</option><option value="check">Revisar dependencias</option>
+<option value="uninstall">Desinstalar</option></optgroup>
+<optgroup label="Python"><option value="createEnv">Crear entorno · Ubuntu</option><option value="activate">Activar entorno · Ubuntu</option><option value="deactivate">Salir del entorno</option><option value="console">Abrir consola</option>
+<option value="find">Buscar scripts .py</option><option value="run">Ejecutar script</option></optgroup>
+</select>
+<div id="entry"><label id="hint" for="names"></label>
+<input id="names" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="512"></div>
+<output id="preview" aria-live="polite"></output>
+<p>Usa una línea vacía de Bash o Ubuntu. Revisa el comando y pulsa ↵ en la terminal para ejecutarlo.</p>
+<button class="accent" id="insert">Insertar en terminal</button>
+</dialog>
 <aside id="aptPanel" class="bar" role="status" hidden><div><b id="aptTitle"></b><small id="aptDetail"></small></div><button id="aptHide" aria-label="Ocultar aviso">×</button></aside>
+<dialog id="connect"><h3>Conexión desde Ubuntu</h3>
+<select id="protocol"><option>ssh</option><option>sftp</option></select>
+<p><input id="host" placeholder="Servidor" autocapitalize="off"></p>
+<p><input id="login" placeholder="Usuario" autocapitalize="off"></p>
+<p><input id="port" inputmode="numeric" value="22" aria-label="Puerto"></p>
+<p id="connectMsg">Revisa la identidad del servidor antes de aceptar su clave.</p>
+<button id="connectClose">Cerrar</button> <button id="connectGo">Insertar comando</button></dialog>
+<dialog id="monitor"><h3>Recursos en directo</h3><canvas width="320" height="90" id="plot" style="width:100%;background:#090f1d"></canvas>
+<p><span style="color:#55f9ca">CPU del proceso de terminal</span> · <span style="color:#ac98ff">RAM del dispositivo</span></p>
+<p id="readings"></p><p id="startup">Midiendo inicio…</p><button id="meterClose">Cerrar</button></dialog>
+<section id="second" hidden><div class="bar"><button id="swap" class="wide"></button><button id="cycle" aria-label="Otra sesión">⇄</button><button id="unsplit">×</button></div><div id="mirror"></div></section>
 <main><button id="down" aria-label="Ir al final" hidden>↓</button></main>
 <section id="searchBar" class="bar" hidden><input id="query" aria-label="Buscar en la salida" placeholder="Buscar en la salida" autocapitalize="off" autocomplete="off" spellcheck="false"><small id="found" aria-live="polite"></small><button id="prev" aria-label="Anterior">↑</button><button id="next" aria-label="Siguiente">↓</button><button id="searchClose" aria-label="Cerrar búsqueda">×</button></section>
 <section id="offerBar" class="bar" hidden><div><b>Cuando veas el cursor listo</b><small id="offerText"></small></div><button id="offerRun" class="wide">Ejecutar</button><button id="offerClose" aria-label="Descartar">×</button></section>
@@ -75,20 +148,30 @@ textarea{resize:vertical;min-height:62px;margin-bottom:7px}
 <div class="grid"><button id="copy">Copiar</button><button id="paste">Pegar</button><button id="search">Buscar</button>
 <button id="copyAll">Copiar todo</button><button id="links">Enlaces</button><button id="clear">Limpiar</button>
 <button id="keyboard">Teclado</button><button id="extras" class="main">Archivos</button><button id="snippets" class="main">Mis comandos</button></div>
+<h2>Estudio</h2>
+<div class="grid"><button id="assistant" class="main">Asistente IA</button><button id="split">Dividir vista</button><button id="meter">Recursos</button>
+<button id="remote">SSH / SFTP</button><button id="webLocal">Servidor local</button><button id="showWeb">Ver web</button>
+<button id="light">Modo ligero</button><button id="cache">Caché</button><button id="fontFace">Fuente</button></div>
+<h2>Organizar</h2><div class="grid"><button class="main" id="recipes">Recetas</button><button id="rename">Renombrar T</button><button id="focusMode">Modo foco</button><button id="saveSelection">Guardar selección</button></div>
+<h2>Sesión</h2>
+<div class="grid"><button id="processes">Procesos</button><button id="errors">Errores</button><button id="custom">Teclas extra</button></div>
+<div id="keySettings" hidden></div>
 <h2>Trabajo</h2>
 <div class="grid"><button id="ubuntu" class="main">Ubuntu</button><button id="scripts">Scripts .py</button><button id="history">Historial</button></div>
 <h2>Mantenimiento</h2>
 <div class="grid"><button id="doctor">Diagnóstico</button><button id="repair">Comprobar</button><button id="report">Ver registro</button>
-<button id="update">Índices APT</button><button id="checkpip">Revisar pip</button></div>
+<button id="packages" class="main">Paquetes pip</button><button id="update">Índices APT</button><button id="checkpip">Revisar pip</button></div>
 <h2>Aspecto</h2>
 <div class="grid" id="themes"></div>
+<div class="bar"><label for="accentColor">Acento</label><input id="accentColor" type="color" style="padding:2px;height:36px"><button class="wide" id="resetColor">Restablecer</button></div>
+<div class="grid"><button id="photo">Imagen</button><button id="noPhoto">Sin fondo</button><input id="opacity" aria-label="Opacidad" type="range" min="35" max="100"></div>
 <h2>Texto y teclado</h2>
 <div class="grid"><button id="smaller" aria-label="Reducir texto">A −</button><button id="larger" aria-label="Aumentar texto">A +</button><button id="type">Negrita</button>
 <button id="height">Teclas</button><button id="haptic">Vibración</button><button id="awake">No apagar pantalla</button></div>
 </section>
 <section id="listSheet" class="sheet" role="dialog" aria-labelledby="listTitle" hidden>
 <div class="top"><b id="listTitle"></b><button data-close aria-label="Cerrar">×</button></div>
-<div id="list"></div>
+<input id="filterList" placeholder="Filtrar resultados…" aria-label="Filtrar" autocomplete="off"><div id="list"></div>
 <form id="snippetForm" hidden><h2>Guardar un comando</h2><textarea id="snippetText" aria-label="Comando" maxlength="2000" autocapitalize="off" spellcheck="false"></textarea><div class="grid"><button class="main">Guardar</button></div></form>
 </section>
 <script src="xterm.js"></script><script src="addon-fit.js"></script><script src="addon-search.js"></script>
@@ -97,7 +180,7 @@ const $=id=>document.getElementById(id),state=$('status'),screen=document.queryS
 const load=(k,fallback)=>{try{const v=JSON.parse(localStorage[k]);return v??fallback}catch(e){return fallback}}
 const save=(k,v)=>{try{localStorage[k]=JSON.stringify(v)}catch(e){}}
 let font=Math.min(28,Math.max(8,Number(load('ivFont',14))||14)),ctrl=0,alt=0 // 0 off, 1 next key, 2 locked
-const term=new Terminal({fontSize:font,fontFamily:'monospace',cursorBlink:true,scrollback:10000,allowProposedApi:true})
+const term=new Terminal({lineHeight:1.2,cursorStyle:'bar',cursorWidth:2,fontSize:font,fontFamily:'monospace',cursorBlink:true,scrollback:10000,allowProposedApi:true})
 const fit=new FitAddon.FitAddon(),finder=new SearchAddon.SearchAddon()
 term.loadAddon(fit);term.loadAddon(finder)
 term.open(screen)
@@ -118,16 +201,17 @@ function aptStatus(title,detail,done,result='neutral'){
  $('aptTitle').textContent=title
  $('aptDetail').textContent=detail||'Esperando actividad de dpkg'
  $('aptPanel').className='bar '+(result==='ok'||result==='error'?result:done?'neutral':'')
+ const changed=$('aptPanel').hidden!==hiddenBusy
  $('aptPanel').hidden=hiddenBusy
  $('aptPanel').dataset.done=String(done)
- layout()
+ if(changed)layout()
 }
 $('aptHide').onclick=()=>{
  hiddenBusy=$('aptPanel').dataset.done!=='true'
  $('aptPanel').hidden=true
  layout()
 }
-function ready(){state.textContent='Bash';state.className='';$('endBar').hidden=true;term.clear();layout();term.focus()}
+function ready(){$('startup').textContent='Vista hasta PTY · '+Math.round(performance.now())+' ms';state.textContent='Bash';state.className='';$('endBar').hidden=true;term.clear();layout();term.focus()}
 function ended(code=0){
  state.textContent='Fin';state.className='off'
  $('endTitle').textContent=code?'Sesión terminada · código '+code:'Sesión terminada'
@@ -160,6 +244,19 @@ function cursorKey(letter){
  release();Shell.send(seq)
 }
 term.onData(send)
+let lastTrace=0
+term.onLineFeed(()=>{
+ const now=Date.now()
+ if(now-lastTrace<1500)return
+ const b=term.buffer.active
+ const line=b.getLine(b.baseY+b.cursorY-1)
+ if(!line)return
+ const match=/^([A-Za-z_]{1,48}(?:Error|Exception))[: ]/.exec(line.translateToString(true,0,60))
+ if(!match)return
+ lastTrace=now
+ const history=load('pythonErrors',[])
+ save('pythonErrors',[[new Date().toLocaleString(),match[1]],...(Array.isArray(history)?history:[])].slice(0,20))
+})
 let vibrate=load('ivHaptic',true)===true
 function key(row,label,fn,style='',repeat=false){
  const b=document.createElement('button')
@@ -200,14 +297,77 @@ key('extra','DEL',()=>send('\x1b[3~'),'',true)
 for(const [k,v] of [['^D','\x04'],['^Z','\x1a'],['^L','\x0c'],['^A','\x01'],['^E','\x05']])key('extra',k,()=>send(v),'mod')
 for(const k of ['/','-','~','|','&','$','_','"',"'",'*','=','<','>','\\'])key('extra',k,()=>send(k),'arrow')
 
+const rawLabels=load('tabNames',[])
+const labels=Array.isArray(rawLabels)?rawLabels.slice(0,4):[]
+const tabName=i=>labels[i]||'工V龱尺ㄚ㇌7'
+let tabCount=1,selected=0
+function resetTab(){
+ closeSheets();closeSearch();closeOffer();ctrl=alt=0;latch()
+ guest=false;state.textContent='Inicio'
+ $('ubuntu').textContent='Ubuntu';$('report').textContent='Registro APT'
+ $('endBar').hidden=true
+ term.write('\x1bc')
+}
+function renderTabs(count,index){
+ tabCount=count;selected=index
+ if(typeof window.chooseOther==="function" && window.tabsInitialized)chooseOther()
+ const row=$('sessions')
+ row.replaceChildren()
+ function button(text,label,fn,id){
+  const b=document.createElement('button')
+  b.textContent=text;b.setAttribute('aria-label',label);b.onclick=fn
+  if(id)b.id=id
+  row.append(b);return b
+ }
+ for(let i=0;i<count;i++){
+  const b=button(tabName(i),'Terminal '+(i+1),()=>Shell.tab(i))
+  b.setAttribute('aria-current',String(i===index))
+ }
+ if(count<4)button('+','Nueva terminal',()=>Shell.tab(-1),'newTab')
+ if(count>1)button('×','Cerrar terminal',()=>Shell.tab(-2),'closeTab')
+ layout()
+}
+renderTabs(1,0)
+let startTouch
+$('sessions').ontouchstart=e=>{startTouch=e.touches[0].clientX}
+$('sessions').ontouchend=e=>{
+ const dx=e.changedTouches[0].clientX-startTouch
+ if(Math.abs(dx)>50 && tabCount>1){
+  e.preventDefault();Shell.tab((selected+tabCount+Math.sign(-dx))%tabCount)
+ }
+}
+$('processes').onclick=()=>{closeSheets();Shell.processes()}
+$('errors').onclick=()=>{
+ const history=load('pythonErrors',[])
+ showList('Errores de Python',[
+  ['Ver errores de sesión y APT',()=>{closeSheets();Shell.errors()}],
+  ['Borrar historial de Python',()=>{save('pythonErrors',[]);closeSheets()}],
+  ...history.map(([date,type])=>[date+' · '+type,()=>{closeSheets();$('search').click();$('query').value=type;find(true)}])
+ ],'Sin errores')
+}
+$('custom').onclick=()=>$('keySettings').hidden=!$('keySettings').hidden
+const hiddenKeys=new Set([].concat(load('hiddenKeys',[])))
+for(const k of [...$('extra').children]){
+ const b=document.createElement('button')
+ b.textContent=k.textContent
+ function paint(){k.hidden=hiddenKeys.has(k.id);b.setAttribute('aria-pressed',String(!k.hidden))}
+ b.onclick=()=>{
+  if(k.hidden)hiddenKeys.delete(k.id);else hiddenKeys.add(k.id)
+  save('hiddenKeys',[...hiddenKeys]);paint();layout()
+ }
+ paint();$('keySettings').append(b)
+}
 function closeSheets(){$('menu').hidden=$('listSheet').hidden=$('shade').hidden=true}
 function openSheet(id){closeSheets();$('shade').hidden=$(id).hidden=false;$(id).scrollTop=0}
 // Android's back button closes the top layer before offering to leave.
 function goBack(){
+ for(const dialog of document.querySelectorAll('dialog[open]')){dialog.close();return true}
+ if(hub.open){hub.close();return true}
  if(!$('shade').hidden){closeSheets();return true}
  if(!$('searchBar').hidden){closeSearch();return true}
  return false
 }
+$('easyMode').onclick=()=>{closeSheets();Shell.easy()}
 $('tools').onclick=()=>openSheet('menu')
 $('shade').onclick=closeSheets
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeSheets)
@@ -222,7 +382,63 @@ $('smaller').onclick=()=>setFont(font-1)
 $('larger').onclick=()=>setFont(font+1)
 function action(id,fn){$(id).onclick=()=>{closeSheets();ctrl=alt=0;latch();fn()}}
 action('history',()=>{term.focus();send('\x12')})
-action('scripts',()=>insertText("pwd && find . -maxdepth 1 -type f -iname '*.py' -print | sort"))
+const hub=$('hub'),operation=$('operation'),names=$('names')
+function pythonCommand(op,value){
+ const input=value.trim()
+ if(op==='deactivate')return 'deactivate'
+ if(['createEnv','activate'].includes(op)){
+  if(!/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,39}$/.test(input))return ''
+  const dir='"$HOME/.venvs/'+input+'"'
+  return op==='activate'?'source '+dir+'/bin/activate':'python3 -Im venv '+dir+' && source '+dir+'/bin/activate'
+ }
+ if(op==='pypi')return /^[a-z0-9_ .-]{1,80}$/i.test(input)?'https://pypi.org/search/?q='+encodeURIComponent(input):''
+ if(op==='console')return 'python'
+ if(op==='find'||op==='run'){
+  if(input&&!/^[\p{L}\p{M}\p{N}_. -]+$/u.test(input))return ''
+  if(op==='run')return /\.py$/i.test(input)?"python './"+input+"'":''
+  return "find . -maxdepth 1 -type f -iname '*"+input.replace(/\.py$/i,'')+"*.py' -print | sort"
+ }
+ const pip='python -Im pip '
+ if(['list','outdated','check'].includes(op))return pip+(op==='outdated'?'list --outdated':op)
+ if(!['install','upgrade','show','uninstall'].includes(op))return ''
+ const packages=new Map()
+ for(const name of input.split(/[\s,]+/)){
+  if(!/^[a-z0-9](?:[a-z0-9._-]*[a-z0-9])?$/i.test(name))return ''
+  packages.set(name.toLowerCase().replace(/[-_.]+/g,'-'),name)
+ }
+ return pip+(op==='upgrade'?'install --upgrade':op)+' '+[...packages.values()].join(' ')
+}
+function preview(){
+ const cmd=pythonCommand(operation.value,names.value)
+ $('preview').textContent=cmd||'Comprueba el nombre. No se admiten rutas ni opciones.'
+ $('insert').disabled=!cmd
+}
+function configure(){
+ const op=operation.value
+ $('entry').hidden=['list','outdated','check','console','deactivate'].includes(op)
+ $('insert').textContent=op==='pypi'?'Buscar en el navegador':'Insertar en terminal'
+ $('hint').textContent=op==='pypi'?'Buscar paquetes':op==='createEnv'||op==='activate'?'Nombre del entorno en Ubuntu · requiere python3-venv':op==='find'?'Parte del nombre sin .py (vacío para todos)':op==='run'?'Archivo .py de la carpeta actual':'Paquetes separados por espacios o comas'
+ names.placeholder=['createEnv','activate'].includes(op)?'proyecto1':op==='find'?'Ej. datos':op==='run'?'Ej. mis datos.py':'Ej. requests, rich'
+ preview()
+}
+function openHub(op){
+ operation.value=op
+ names.value=''
+ configure()
+ hub.showModal()
+}
+action('scripts',()=>openHub('find'))
+action('packages',()=>openHub('install'))
+operation.onchange=()=>{
+ if(['run','find'].includes(operation.value))names.value=''
+ configure()
+}
+names.oninput=preview
+$('closeHub').onclick=()=>hub.close()
+$('insert').onclick=()=>{
+ const cmd=pythonCommand(operation.value,names.value)
+ if(cmd){hub.close();if(operation.value==='pypi')Shell.open(cmd);else insertText(cmd)}
+}
 action('doctor',()=>insertText(guest?
  'pwd; df -h .; dpkg --audit; python3 -V && python3 -Im pip check':
  'pwd; df -h .; ubuntu --check && ubuntu --pip-check'))
@@ -262,11 +478,12 @@ $('prev').onclick=()=>find(true);$('next').onclick=()=>find(false)
 $('searchClose').onclick=closeSearch
 
 function showList(title,rows,empty,form=false){
+ $('filterList').value=''
  $('listTitle').textContent=title;$('list').replaceChildren();$('snippetForm').hidden=!form
  for(const [text,use,label,other] of rows){
   const row=document.createElement('div'),a=document.createElement('button'),b=document.createElement('button')
   row.className='row';a.textContent=text;b.textContent=label;a.onclick=use;b.onclick=other
-  b.setAttribute('aria-label',label+' '+text);row.append(a,b);$('list').append(row)
+  b.setAttribute('aria-label',label+' '+text);row.append(a);if(label)row.append(b);$('list').append(row)
  }
  if(!rows.length){const p=document.createElement('p');p.className='empty';p.textContent=empty;$('list').append(p)}
  openSheet('listSheet')
@@ -287,10 +504,10 @@ action('links',()=>showList('Enlaces',findLinks().map(u=>[u,()=>{closeSheets();S
  'No hay direcciones web en la salida reciente. Las que muestren tus programas aparecerán aquí.'))
 
 let snippets=load('ivSnippets',null)
-if(!Array.isArray(snippets))snippets=['ls -lah','df -h .','git status','python3 -m http.server 8000']
+if(!Array.isArray(snippets))snippets=['ls -lah','df -h .','git status','python3 -m http.server 8000 --bind 127.0.0.1']
 snippets=snippets.filter(s=>typeof s==='string'&&s).slice(0,60)
 function showSnippets(){
- showList('Mis comandos',snippets.map(s=>[s,()=>{closeSheets();insertText(s)},'Borrar',()=>{snippets=snippets.filter(x=>x!==s);save('ivSnippets',snippets);showSnippets()}]),
+ showList('Mis comandos',snippets.map(s=>[s,()=>{closeSheets();insertText(s)},'Editar',()=>manageCommand(s)]),
  'Aún no hay comandos guardados. Escribe uno abajo para tenerlo siempre a mano.',true)
 }
 action('snippets',showSnippets)
@@ -317,6 +534,12 @@ const palettes=[
  ['Bosque','#0e1713','#e0ede4','#8fdb9a','#15211b','#20312a','#35493f','#a3b8ab','#e3c27a','#f0b271','#0c1f12','#26382f #ec8278 #8fdb9a #e3c27a #86b6de #cda0d8 #7fd1c4 #d6e4da #71877a #f5a59d #b4eabc #f0d9a2 #abd0ef #e0bfe8 #a6e4da #ffffff'],
  ['Claro','#fbfcfe','#1c2536','#00695f','#eef2f8','#ffffff','#bcc7d8','#526077','#7a2fa8','#974300','#ffffff','#1c2536 #b3193a #1a6e35 #855200 #1f52b5 #8a2f9e #006a78 #5b6678 #465166 #c92449 #1f7d3e #935c00 #2b62cf #9c3bb1 #00717f #2f3a4d']
 ]
+palettes.push(['AMOLED','#000000','#e8f4ff','#6ef5db','#000000','#101515','#273737','#aac3be','#d5b6ff','#ffd692','#00231d',palettes[0][11]])
+for(const [name,bg,fg,accent,panel] of [
+ ['Matrix','#020d06','#91ffa9','#38fc75','#061a0c'],['Cyberpunk','#180929','#f8eaff','#fcf530','#25103d'],
+ ['Dracula','#282a36','#f8f8f2','#ff79c6','#21222c'],['Nord','#2e3440','#eceff4','#88c0d0','#242933']]){
+ const palette=palettes[0].slice();palette.splice(0,5,name,bg,fg,accent,panel);palettes.push(palette)
+}
 const ansi='black red green yellow blue magenta cyan white brightBlack brightRed brightGreen brightYellow brightBlue brightMagenta brightCyan brightWhite'.split(' ')
 const vars=['bg','fg','accent','panel','key','line','muted','mod','warn','on']
 const heights=[42,49,36]
@@ -329,8 +552,13 @@ palettes.forEach((p,i)=>{
  b.className='swatch';dot.style.cssText='background:'+p[3]+';border-color:'+p[1]
  b.append(dot,p[0]);b.onclick=()=>{prefs[0]=i;styleTerminal()};$('themes').append(b)
 })
+$('accentColor').oninput=e=>{save('accent'+prefs[0],e.target.value);styleTerminal()}
+$('resetColor').onclick=()=>{save('accent'+prefs[0],null);styleTerminal()}
 function styleTerminal(){
- const p=palettes[prefs[0]]
+ const p=palettes[prefs[0]].slice()
+ const color=load('accent'+prefs[0],null)
+ if(/^#[0-9a-f]{6}$/i.test(color))p[3]=color
+ $('accentColor').value=p[3]
  vars.forEach((v,i)=>document.documentElement.style.setProperty('--'+v,p[i+1]))
  const theme={background:p[1],foreground:p[2],cursor:p[3],cursorAccent:p[1],selectionBackground:p[3]+'55'}
  p[11].split(' ').forEach((c,i)=>theme[ansi[i]]=c)
@@ -388,5 +616,221 @@ window.onresize=()=>{
 }
 layout()
 term.writeln('Preparando la terminal…')
+let mirror=null,secondary=-1,position=-1,mirrorFit
+function mirrorFeed(index,end,reset,data){
+ if(!mirror||index!==secondary)return
+ if(reset)mirror.write('\x1bc')
+ position=end
+ mirror.write(decodeBlock(data))
+}
+let mirrorTimer
+function pollMirror(){
+ clearInterval(mirrorTimer)
+ if(!mirror||document.hidden)return
+ const update=()=>Shell.mirror(secondary,position)
+ update();mirrorTimer=setInterval(update,light?2000:450)
+}
+function splitOff(){
+ clearInterval(mirrorTimer)
+ if(mirror)mirror.dispose()
+ mirror=null;secondary=-1;position=-1
+ $('second').hidden=true;$('mirror').replaceChildren();layout()
+}
+function chooseOther(){
+ if(!mirror)return
+ if(tabCount<2){splitOff();return}
+ secondary=(selected+1)%tabCount;position=-1
+ $('swap').textContent=tabName(secondary)+' · controlar'
+ mirrorFit.fit();pollMirror()
+}
+action('split',()=>{
+ if(mirror){splitOff();return}
+ if(tabCount<2){term.writeln('\r\nAbre otra terminal con + antes de dividir la pantalla.');return}
+ $('second').hidden=false
+ mirror=new Terminal({disableStdin:true,lineHeight:1.2,fontFamily:term.options.fontFamily,fontSize:Math.max(9,font-2),scrollback:500,theme:term.options.theme})
+ mirrorFit=new FitAddon.FitAddon();mirror.loadAddon(mirrorFit);mirror.open($('mirror'))
+ layout();chooseOther()
+})
+$('swap').onclick=()=>Shell.tab(secondary)
+$('unsplit').onclick=splitOff
+document.addEventListener('visibilitychange',pollMirror)
+window.addEventListener('resize',()=>{if(mirror)mirrorFit.fit()})
+action('assistant',()=>Shell.assist())
+action('showWeb',()=>Shell.open('http://127.0.0.1:8000/'))
+action('webLocal',()=>insertText('python -m http.server 8000 --bind 127.0.0.1'))
+action('cache',()=>showList('Caché · revisa antes de pulsar Intro',[
+ ['Consultar espacio de pip',()=>{closeSheets();insertText('python -Im pip cache info')}],
+ ['Vaciar descargas de pip',()=>{closeSheets();insertText('python -Im pip cache purge')}],
+ ['Limpiar paquetes APT de Ubuntu',()=>{closeSheets();insertText('apt clean')}],
+ ['Revisar temporales propios de Ubuntu de más de 7 días',()=>{closeSheets();insertText('find /tmp -maxdepth 1 -type f -user "$(id -u)" -mtime +7 -ok rm -- {} \\;')}]
+],''))
+action('remote',()=>$('connect').showModal())
+$('connectClose').onclick=()=>$('connect').close()
+function remoteCommand(user,host,port,kind){
+ if(!/^[a-zA-Z0-9_][a-zA-Z0-9_.-]*$/.test(user)||!/^[a-zA-Z0-9][a-zA-Z0-9.-]*$/.test(host)||!/^\d{1,5}$/.test(port)||+port<1||+port>65535)return ''
+ return (kind==='sftp'?'sftp -P ':'ssh -p ')+port+' '+user+'@'+host
+}
+$('connectGo').onclick=()=>{
+ const cmd=remoteCommand($('login').value,$('host').value,$('port').value,$('protocol').value)
+ if(!cmd){$('connectMsg').textContent='Revisa el usuario, el servidor y el puerto.';return}
+ $('connect').close();insertText(cmd)
+}
+let light=load('lightMode',false)===true
+function economy(){
+ $('light').setAttribute('aria-pressed',String(light))
+ term.options.cursorBlink=!light;term.options.scrollback=light?1500:10000
+ pollMirror()
+}
+$('light').onclick=()=>{light=!light;save('lightMode',light);economy()}
+economy()
+const faces=['monospace','JetBrains Mono','Fira Code']
+let face=faces.includes(load('fontFace',''))?load('fontFace',''):faces[1]
+function useFace(){
+ $('fontFace').textContent=face==='monospace'?'Sistema':face
+ term.options.fontFamily=face==='monospace'?face:'"'+face+'", monospace'
+ if(face!=='monospace')document.fonts.load('14px "'+face+'"').then(()=>{term.refresh(0,term.rows-1);layout()})
+ layout()
+}
+$('fontFace').onclick=()=>{face=faces[(faces.indexOf(face)+1)%faces.length];save('fontFace',face);useFace()}
+useFace()
+function wallpaper(data){
+ const ok=typeof data==='string' && data.length>0 && /^[a-zA-Z0-9+/=]+$/.test(data)
+ if(ok)screen.style.backgroundImage='url(data:image/jpeg;base64,'+data+')'
+ else screen.style.backgroundImage=''
+ screen.classList.toggle('photo',ok)
+ save('wall',ok?data:'')
+}
+$('photo').onclick=()=>Shell.background()
+$('noPhoto').onclick=()=>wallpaper('')
+$('opacity').value=+load('shadeLevel',80)||80
+$('opacity').oninput=()=>{const v=+$('opacity').value;screen.style.setProperty('--veil',v/100);save('shadeLevel',v)}
+$('opacity').oninput();wallpaper(load('wall',''))
+let meterTimer,previous=null
+const chart=[]
+function sample(){
+ if(document.hidden)return
+ const [cpu,free,mem,disk]=JSON.parse(Shell.sample()),now=performance.now()
+ const percent=previous?Math.round(100*(cpu-previous.cpu)/Math.max(1,now-previous.now)):0
+ previous={cpu,now}
+ chart.push([percent,100*(1-free/mem)]);if(chart.length>60)chart.shift()
+ const g=$('plot').getContext('2d')
+ g.clearRect(0,0,320,90)
+ for(let i=0;i<2;i++){
+  g.beginPath();g.strokeStyle=i?'#ac98ff':'#55f9ca';g.lineWidth=2
+  chart.forEach((v,n)=>g.lineTo(n*5.35,88-Math.min(100,v[i])*.84));g.stroke()
+ }
+ $('readings').textContent='CPU terminal '+percent+' % · RAM usada '+Math.round(100*(1-free/mem))+' % · Disco libre '+(disk/1073741824).toFixed(1)+' GiB'
+}
+action('meter',()=>{
+ $('monitor').showModal();previous=null;sample();meterTimer=setInterval(sample,light?4000:1000)
+})
+$('meterClose').onclick=()=>$('monitor').close()
+$('monitor').onclose=()=>clearInterval(meterTimer)
+term.attachCustomKeyEventHandler(e=>{
+ if(e.ctrlKey && e.shiftKey && ['KeyF','KeyT','KeyV','KeyC'].includes(e.code)){
+  if(e.type==='keydown'){
+   e.preventDefault()
+   if(e.code==='KeyT')Shell.tab(-1)
+   else $(({KeyF:'search',KeyV:'paste',KeyC:'copy'})[e.code]).click()
+  }
+  return false
+ }
+ return true
+})
+
+function normal(s){return s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()}
+function filterList(){
+ const q=normal($('filterList').value)
+ for(const row of $('list').children)row.hidden=!normal(row.textContent).includes(q)
+}
+$('filterList').oninput=filterList
+function findTool(){
+ const items=[...document.querySelectorAll('#menu .grid button[id]')].map(b=>[b.textContent,()=>{
+  closeSheets();b.click()
+  if(['custom','light','fontFace','type','height','awake','haptic'].includes(b.id))openSheet('menu')
+ }])
+ showList('Herramientas rápidas',items,'')
+ $('filterList').focus()
+}
+$('quickTools').onclick=findTool
+$('filterList').onkeydown=e=>{
+ if(e.key==='Enter')$('list').querySelector('.row:not([hidden]) button')?.click()
+}
+action('rename',()=>{
+ $('tabLabel').value=labels[selected]||''
+ $('renameDialog').showModal();$('tabLabel').focus()
+})
+$('renameForm').onsubmit=e=>{
+ e.preventDefault();labels[selected]=$('tabLabel').value.trim().slice(0,16)
+ save('tabNames',labels);$('renameDialog').close();renderTabs(tabCount,selected)
+}
+$('cancelRename').onclick=()=>$('renameDialog').close()
+function dropped(i){labels.splice(i,1);save('tabNames',labels)}
+action('focusMode',()=>{
+ document.body.classList.toggle('focused')
+ layout()
+})
+action('saveSelection',()=>{
+ const s=term.getSelection()
+ showSnippets()
+ $('snippetText').value=s.slice(0,2000);$('snippetText').focus()
+})
+let editingCommand=''
+function manageCommand(s){
+ editingCommand=s;$('modifyText').value=s;$('modifyDialog').showModal()
+}
+$('cmdCancel').onclick=()=>$('modifyDialog').close()
+$('cmdDelete').onclick=()=>{
+ snippets=snippets.filter(x=>x!==editingCommand);save('ivSnippets',snippets)
+ $('modifyDialog').close();showSnippets()
+}
+$('cmdEdit').onclick=()=>{
+ const next=$('modifyText').value.trim()
+ if(!next)return
+ snippets=[next,...snippets.filter(x=>x!==editingCommand&&x!==next)]
+ save('ivSnippets',snippets);$('modifyDialog').close();showSnippets()
+}
+const recipes=[
+ ['Git · cambios pendientes','git status --short --branch'],
+ ['Git · últimas revisiones','git log --oneline --decorate -15'],
+ ['Git · comparar modificaciones','git diff --stat'],
+ ['Git · ramas','git branch -avv'],
+ ['Git · diferencias de archivos preparados','git diff --cached --stat'],
+ ['Python · comprobar entorno','python -c "import sys; print(sys.executable); print(sys.version)"'],
+ ['Python · listar entornos en Ubuntu','ls -la "$HOME/.venvs"'],
+ ['Python · dependencias del proyecto','python -Im pip freeze'],
+ ['Python · comprobar incompatibilidades','python -Im pip check'],
+ ['Python · ejecutar pruebas unitarias','python -m unittest discover -v'],
+ ['Python · consola interactiva','python -i'],
+ ['Python · localizar scripts','find . -maxdepth 3 -type f -iname "*.py"'],
+ ['Disco · directorios más grandes','du -h --max-depth=1 . | sort -hr | head -20'],
+ ['Disco · espacio libre','df -h .'],
+ ['Sistema · información','uname -a'],
+ ['Sesión · tareas de Bash','jobs -l'],
+ ['Proyecto · documentos recientes','find . -maxdepth 3 -type f -mtime -1'],
+ ['Proyecto · requisitos instalados','python -Im pip list --format=columns']
+]
+action('recipes',()=>showList('Recetas · insertar y revisar',recipes.map(([name,cmd])=>[name+'\n'+cmd,()=>{closeSheets();insertText(cmd)},'Guardar',()=>{
+ snippets=[cmd,...snippets.filter(x=>x!==cmd)].slice(0,60);save('ivSnippets',snippets);showSnippets()
+}]),''))
+$('cycle').onclick=()=>{
+ if(!mirror||tabCount<3)return
+ secondary=(secondary+1)%tabCount
+ if(secondary===selected)secondary=(secondary+1)%tabCount
+ position=-1;mirror.reset()
+ $('swap').textContent=tabName(secondary)+' · controlar'
+ pollMirror()
+}
+document.addEventListener('keydown',e=>{
+ if(e.ctrlKey && e.shiftKey && !document.querySelector('dialog[open]')){
+  if(e.code==='KeyK'){e.preventDefault();e.stopImmediatePropagation();findTool()}
+  if(/^Digit[1-4]$/.test(e.code)){
+   const index=Number(e.code.slice(-1))-1
+   if(index<tabCount){e.preventDefault();e.stopImmediatePropagation();closeSheets();Shell.tab(index)}
+  }
+ }
+},true)
+
+window.tabsInitialized=true
 Shell.begin(term.cols,term.rows)
 </script></html>

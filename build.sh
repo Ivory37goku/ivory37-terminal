@@ -11,7 +11,9 @@ echo "91acaa786b8e2fbba56a9fd0f8a1188cee482b5c7baeed707b29ddaa9a294daa  assets/n
 bash runtime/build.sh
 python3 prepare.py
 npm ci --ignore-scripts
-npm run --silent assets
+bash editor-build.sh
+cp node_modules/@xterm/{xterm/lib/xterm.js,xterm/css/xterm.css,addon-fit/lib/addon-fit.js,addon-search/lib/addon-search.js} assets/
+cat node_modules/@xterm/*/LICENSE > assets/LICENSES.txt
 mkdir -p out/classes
 bash native.sh
 "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang" -shared -fPIC -Wall -Werror -O2 -Wl,-z,max-page-size=16384 apt_lock.c -o out/lib/arm64-v8a/libaptcheck.so

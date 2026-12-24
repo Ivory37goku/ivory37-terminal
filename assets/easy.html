@@ -1,0 +1,70 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'unsafe-inline'; font-src file: 'self'; img-src file: 'self'">
+<style>
+@font-face{font-family:Jet;src:url(jetbrains-mono.woff2)}
+:root{color-scheme:dark;--a:#65efcd;--m:#9faec7;--panel:#111f34;--line:#253651;--ink:#f3f6ff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;color:var(--ink);background:#081323;font:15px/1.45 system-ui,sans-serif}
+header,footer,.row{display:flex;align-items:center;gap:10px}
+header{padding:14px 18px;justify-content:space-between;border-bottom:1px solid var(--line);background:#0b182a}
+header img{width:37px;border-radius:12px}header b{font-size:17px}
+main{max-width:900px;margin:auto;padding:20px 16px 110px}
+h1,h2,p{margin:0 0 12px;overflow-wrap:anywhere}h1{font-size:1.75em;line-height:1.2;letter-spacing:-.7px}h2{font-size:1.04em;margin-top:20px}
+small,.dim{color:var(--m);display:block;font-size:.86em;overflow-wrap:anywhere}
+button,input,textarea,select{font:inherit;color:inherit;background:#182a44;border:1px solid #2a405d;border-radius:13px;padding:12px;min-height:47px;max-width:100%}
+button{font-weight:600;cursor:pointer;overflow-wrap:anywhere}button:active{transform:scale(.97)}button:disabled{opacity:.5}
+input,textarea,select{width:100%;margin-bottom:10px;background:#0a172a}
+.hero,.card{padding:16px;border:1px solid var(--line);border-radius:19px;background:var(--panel);margin:10px 0}
+.hero{background:radial-gradient(ellipse at 115% -20%,#235f6c,transparent 65%),linear-gradient(130deg,#142c40,#112137);padding:20px;border-color:#28505b}
+.tag{color:var(--a);font:12px Jet,monospace;letter-spacing:1px;margin-bottom:12px}
+.go{background:var(--a);border:0;color:#042a26}.warn{color:#ffcb86}.bad{color:#ffadad}.ok{color:var(--a)}
+.row>*{flex:1;min-width:0}.row .fixed{flex:none}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.grid button{text-align:left;padding:14px;background:#12243c}.grid span{display:block;color:var(--a);font:18px Jet;margin-bottom:7px}
+.wide,.item{width:100%;text-align:left;margin-bottom:7px}.item{background:var(--panel);display:flex;align-items:center;gap:12px}
+.item strong{display:block;overflow-wrap:anywhere}.item div{flex:1;min-width:0}.item small{font-weight:400}
+.item i{font:14px Jet;background:#153d4b;color:#7aebde;border-radius:11px;padding:10px;font-style:normal}
+footer{position:fixed;left:0;right:0;bottom:0;padding:7px 4px 10px;background:#0d1b2f;border-top:1px solid var(--line);gap:2px;z-index:5}
+footer button{flex:1;padding:5px 0;min-width:0;background:transparent;color:var(--m);border:none;font-size:.78em}
+footer span{display:block;font-size:20px;line-height:1.4}footer .current{background:#163b43;color:var(--a)}
+pre{background:#050c17;white-space:pre-wrap;overflow-wrap:anywhere;max-height:46vh;min-height:90px;overflow:auto;padding:14px;border:1px solid var(--line);border-radius:13px;font:13px/1.55 Jet,monospace}
+#notice{position:fixed;bottom:85px;left:12px;right:12px;background:#334b67;border-radius:14px;padding:14px;z-index:6;overflow-wrap:anywhere}
+.chip{color:var(--a);border-color:#2d555d;background:#112c37;font-size:.86em}
+label{display:flex;align-items:center;gap:8px;margin:9px 0;overflow-wrap:anywhere}input[type=checkbox]{width:22px;min-height:22px;margin:0;accent-color:var(--a)}
+.large{font-size:18px}.large button{min-height:54px}
+details{margin:10px 0;background:var(--panel);padding:13px;border-radius:12px}summary{font-weight:600}
+@media(min-width:680px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}main{padding:24px 32px 120px}}
+@media(prefers-reduced-motion:no-preference){.hero{animation:appear .18s ease-out}@keyframes appear{from{opacity:.3;transform:translateY(4px)}}}
+.console{background:#070f1e;border:1px solid #2a405d;border-radius:17px;overflow:hidden;margin-bottom:14px}
+#status{padding:14px;background:linear-gradient(110deg,#17314a,#101e34);border-bottom:1px solid var(--line)}
+#status strong{display:block;overflow-wrap:anywhere;font:600 15px/1.5 Jet,monospace}
+#status strong:before{content:'❯  ';color:var(--a)}
+.meta,.logbar{display:flex;align-items:center;justify-content:space-between;gap:6px;color:#b1c3de;font:12px Jet,monospace}
+.meta{margin-top:10px}.meta b{background:#08132399;border-radius:8px;padding:5px 8px}
+.console #log{margin:0;border:0;border-radius:0;padding:16px 13px;font:13px/1.72 Jet,monospace;tab-size:4;min-height:22vh;max-height:48vh;color:#dbe7fd;background:transparent;overscroll-behavior:contain}
+.large .console #log{font-size:16px}
+.console .failure{color:#ff90a4}.console .warning{color:#ffd27d}.console .success{color:#65efcd}.console .info{color:#8acbff}
+.logbar{padding:5px 10px;border-top:1px solid var(--line)}
+.logbar button{font:600 13px system-ui;color:var(--a);min-height:38px;padding:6px 10px;background:transparent;border:0}
+.console #log.nowrap{white-space:pre;overflow-wrap:normal}
+
+body.expanded{overflow:hidden}
+.expanded header,.expanded footer,.expanded #view>:not(.console){display:none}
+.expanded #view{margin:0;padding:0;max-width:none}
+.expanded .console{position:fixed;inset:0;display:flex;flex-direction:column;border:none;border-radius:0;margin:0}
+.expanded .console #log{flex:1;min-height:0;max-height:none;font-size:14px;line-height:1.55}
+.large.expanded .console #log{font-size:17px}
+.expanded #status{padding:9px 14px}
+.expanded #status strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.expanded .meta{margin-top:5px}
+.expanded .logbar{flex-wrap:wrap;gap:2px;padding:4px 8px}
+.expanded .logbar button{padding:4px 7px;min-height:44px}
+#fullStop{color:#ffa5af}
+body:not(.expanded) #fullStop,.expanded #lineCount{display:none}
+#expandLog{background:#193149}
+@media(max-height:460px){.expanded #status{display:flex;align-items:center;gap:12px}.expanded .meta{margin:0;white-space:nowrap;flex-shrink:0}}
+</style>
+<header><div class="row"><img class="fixed" src="logo.png" alt=""><div><b>工V龱尺ㄚ㇌7</b><small>Modo fácil · 1.28.4</small></div></div><button class="chip" data-a="term">›_ Terminal</button></header>
+<main id="view"></main><aside id="notice" hidden role="status"></aside>
+<footer><button data-a="home"><span>⌂</span>Inicio</button><button data-a="scripts"><span>▷</span>Scripts</button><button data-a="results"><span>≋</span>Salida</button><button data-a="store"><span>⊞</span>Paquetes</button><button data-a="doctor"><span>✚</span>Doctor</button></footer>
+<script src="easy.js"></script></html>

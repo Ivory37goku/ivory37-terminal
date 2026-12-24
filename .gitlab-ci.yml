@@ -1,0 +1,94 @@
+# Pipeline de GitLab para Terminal Ivory37.
+# Prueba la ventana de la app y compila los instaladores de Linux y Windows
+# (como catalogo-estable.yml en GitHub, pero sin publicar nada).
+# Los trabajos solo se lanzan si cambian sus carpetas, para ahorrar minutos.
+stages: [test, build]
+
+default:
+  interruptible: true
+
+.cambios-escritorio:
+  rules:
+    - changes: [app/**/*, portable/**/*, .gitlab-ci.yml]
+    - if: $CI_PIPELINE_SOURCE == "web"
+
+linux:
+  extends: .cambios-escritorio
+  stage: build
+  image: node:24-bookworm
+  before_script:
+    - apt-get update -qq
+    - apt-get install -y --no-install-recommends rpm fakeroot xvfb xauth libgtk-3-0 libnss3 libasound2 libgbm1 >/dev/null
+  script:
+    - cd app
+    - npm ci --no-audit --no-fund
+    - if test -f prepare.cjs; then node prepare.cjs; fi
+    - IVORY_TEST=1 timeout 75 xvfb-run -a node_modules/.bin/electron --no-sandbox . > smoke.log 2>&1 || true
+    - cat smoke.log
+    - grep -q WINDOW_OK smoke.log
+    - npx --no-install electron-builder --linux AppImage deb rpm --x64 --publish never
+  artifacts:
+    paths:
+      - app/dist/*.AppImage
+      - app/dist/*.deb
+      - app/dist/*.rpm
+    expire_in: 1 week
+
+# Runner de Windows alojado por GitLab (en beta).
+windows:
+  extends: .cambios-escritorio
+  stage: build
+  tags: [saas-windows-medium-amd64]
+  timeout: 40m
+  variables:
+    NODE_VERSION: "24.24.0"
+    NODE_SHA256: "97cde0e6f2bfc44422cdb37ea507ca06f257b8bd70852ee532d44684e46561fc"
+  script:
+    - $ErrorActionPreference = "Stop"
+    - $ProgressPreference = "SilentlyContinue"
+    - $node = "node-v$env:NODE_VERSION-win-x64"
+    - Invoke-WebRequest -UseBasicParsing "https://nodejs.org/dist/v$env:NODE_VERSION/$node.zip" -OutFile "$env:TEMP\node.zip"
+    - if ((Get-FileHash "$env:TEMP\node.zip" -Algorithm SHA256).Hash -ne $env:NODE_SHA256) { throw "La descarga de Node no coincide" }
+    - Expand-Archive "$env:TEMP\node.zip" -DestinationPath "$env:TEMP\node" -Force
+    - $env:PATH = "$env:TEMP\node\$node;$env:PATH"
+    - cd app
+    - npm ci --no-audit --no-fund
+    - if (Test-Path prepare.cjs) { node prepare.cjs }
+    - $env:IVORY_TEST = "1"
+    - cmd /c "node_modules\.bin\electron.cmd . > smoke.log 2>&1"
+    - Get-Content smoke.log
+    - if (!(Select-String -Quiet WINDOW_OK smoke.log)) { throw "No se abrio la ventana" }
+    - npx --no-install electron-builder --win nsis --x64 --publish never
+  artifacts:
+    paths:
+      - app/dist/*.exe
+    expire_in: 1 week
+
+# APK ARM64 de prueba (android.yml). Se firma con una clave nueva en cada
+# compilación: NO sirve para actualizar la app instalada.
+apk:
+  stage: build
+  image: ghcr.io/cirruslabs/android-sdk:36
+  timeout: 45m
+  rules:
+    - changes: ['*.java', '*.c', '*.rs', '*.sh', '*.py', AndroidManifest.xml, ivory-dpkg, package-lock.json, assets/**/*, res/**/*, runtime/**/*, tests/**/*, .gitlab-ci.yml]
+    - if: $CI_PIPELINE_SOURCE == "web"
+  before_script:
+    - apt-get update -qq
+    - apt-get install -y --no-install-recommends build-essential python3 python3-pip python3-venv zip unzip xz-utils curl git >/dev/null
+    - curl -fsSLo /tmp/node.tar.xz https://nodejs.org/dist/v22.20.0/node-v22.20.0-linux-x64.tar.xz
+    - echo "00bbd05e306ea68b6e13e17360d0e2f680b493ef95f2fea1c4296ff7437530bc  /tmp/node.tar.xz" | sha256sum -c -
+    - tar -xJf /tmp/node.tar.xz -C /usr/local --strip-components=1
+    - curl -fsSLo /tmp/rustup-init https://static.rust-lang.org/rustup/dist/x86_64-unknown-linux-gnu/rustup-init
+    - curl -fsSL https://static.rust-lang.org/rustup/dist/x86_64-unknown-linux-gnu/rustup-init.sha256 | awk '{print $1"  /tmp/rustup-init"}' | sha256sum -c -
+    - chmod +x /tmp/rustup-init && /tmp/rustup-init -y --profile minimal --target aarch64-linux-android >/dev/null
+    - export PATH="$HOME/.cargo/bin:$PATH"
+    - sdkmanager "ndk;27.2.12479018" "platforms;android-35" "build-tools;35.0.0" >/dev/null
+    - export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.2.12479018" BT="$ANDROID_HOME/build-tools/35.0.0" PLATFORM="$ANDROID_HOME/platforms/android-35"
+  script:
+    - bash build.sh
+    - bash tests/check.sh
+  artifacts:
+    paths:
+      - Termux-Ivory37-*.apk
+    expire_in: 1 week

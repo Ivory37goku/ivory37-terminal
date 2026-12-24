@@ -5,7 +5,7 @@ import android.webkit.*;
 import java.io.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-public class Main extends Activity {
+public class Main extends LockedScreen {
 
     static native int lockOwner(int index);
     private volatile SessionService session;
@@ -121,7 +121,61 @@ public class Main extends Activity {
         if(stopped)return;
         runOnUiThread(()->{if(!stopped && !isFinishing() && web!=null)web.evaluateJavascript(js,null);});
     }
+    protected void onActivityResult(int request,int result,android.content.Intent data){
+        super.onActivityResult(request,result,data);
+        if(request!=126 || result!=RESULT_OK || data==null || data.getData()==null || !"content".equals(data.getData().getScheme()))return;
+        new Thread(()->{
+            try{
+                android.graphics.BitmapFactory.Options o=new android.graphics.BitmapFactory.Options();
+                o.inJustDecodeBounds=true;
+                try(InputStream in=getContentResolver().openInputStream(data.getData())){android.graphics.BitmapFactory.decodeStream(in,null,o);}
+                if(o.outWidth<=0 || o.outHeight<=0)throw new IOException();
+                o.inJustDecodeBounds=false;o.inSampleSize=1;
+                while(Math.max(o.outWidth,o.outHeight)/o.inSampleSize>1280)o.inSampleSize*=2;
+                android.graphics.Bitmap image;
+                try(InputStream in=getContentResolver().openInputStream(data.getData())){image=android.graphics.BitmapFactory.decodeStream(in,null,o);}
+                ByteArrayOutputStream bytes=new ByteArrayOutputStream();
+                image.compress(android.graphics.Bitmap.CompressFormat.JPEG,75,bytes);image.recycle();
+                show("wallpaper('"+android.util.Base64.encodeToString(bytes.toByteArray(),android.util.Base64.NO_WRAP)+"')");
+            }catch(Exception e){runOnUiThread(()->android.widget.Toast.makeText(this,"Imagen no disponible",0).show());}
+        },"wallpaper").start();
+    }
     public final class Bridge {
+        @JavascriptInterface public void assist(){runOnUiThread(()->{if(!stopped)AssistantPanel.show(Main.this);});}
+        @JavascriptInterface public void background(){runOnUiThread(()->{
+            try{startActivityForResult(new android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT)
+                .setType("image/*").addCategory(android.content.Intent.CATEGORY_OPENABLE),126);}
+            catch(Exception e){android.widget.Toast.makeText(Main.this,"Selector no disponible",0).show();}
+        });}
+        @JavascriptInterface public String sample(){
+            android.app.ActivityManager.MemoryInfo info=new android.app.ActivityManager.MemoryInfo();
+            getSystemService(android.app.ActivityManager.class).getMemoryInfo(info);
+            return "["+android.os.Process.getElapsedCpuTime()+","+info.availMem+","+info.totalMem+","+getFilesDir().getUsableSpace()+"]";
+        }
+        @JavascriptInterface public void mirror(int index,long offset){
+            runOnUiThread(()->{if(!stopped && session!=null)session.mirror(Main.this,index,offset);});
+        }
+
+        @JavascriptInterface public void tab(int n){runOnUiThread(()->{
+            if(stopped || session==null)return;
+            if(n==-2){
+                new android.app.AlertDialog.Builder(Main.this).setTitle("¿Cerrar esta terminal?")
+                    .setMessage("Puedes perder el trabajo sin guardar.")
+                    .setNegativeButton("Cancelar",null).setPositiveButton("Cerrar",(d,w)->{
+                        if(!stopped && session!=null)session.change(Main.this,n);
+                    }).show();
+            }else session.change(Main.this,n);
+        });}
+        @JavascriptInterface public void errors(){runOnUiThread(()->{
+            android.content.SharedPreferences prefs=getSharedPreferences("failures",MODE_PRIVATE);
+            new android.app.AlertDialog.Builder(Main.this).setTitle("Errores de sesión y APT")
+                .setMessage(prefs.getString("log","No hay errores registrados."))
+                .setNeutralButton("Borrar",(d,w)->prefs.edit().clear().apply())
+                .setPositiveButton("Cerrar",null).show();
+        });}
+        @JavascriptInterface public void processes(){runOnUiThread(()->{
+            if(!stopped)Processes.show(Main.this,()->session==null || session.busy());
+        });}
         @JavascriptInterface public void keyboard(){
             runOnUiThread(()->{
                 if(stopped || isFinishing())return;
@@ -160,13 +214,19 @@ public class Main extends Activity {
                     .setPositiveButton("Pegar",(dialog,which)->show("insertText("+org.json.JSONObject.quote(text)+")")).show();
             });
         }
+        @JavascriptInterface public void easy(){runOnUiThread(()->{
+            if(stopped || isFinishing())return;
+            startActivity(new android.content.Intent(Main.this,Easy.class)
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT |
+                          android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP));
+        });}
         @JavascriptInterface public void extras(){runOnUiThread(()->{if(!stopped)Extras.open(Main.this);});}
         @JavascriptInterface public void begin(int c,int r){runOnUiThread(()->{
             if(!begun.compareAndSet(false,true))return;
             cols=c;rows=r;attach();offer();
         });}
         @JavascriptInterface public void restart(){runOnUiThread(()->{
-            if(!stopped && !isFinishing() && (session==null || !session.active))recreate();
+            if(!stopped && !isFinishing())recreate();
         });}
         @JavascriptInterface public void tick(){runOnUiThread(()->{
             if(!stopped)web.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);

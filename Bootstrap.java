@@ -93,7 +93,13 @@ final class Bootstrap {
     static synchronized void offline(File base, android.content.res.AssetManager assets) throws Exception {
         File dir=new File(base,"ivory"), usr=new File(base,"usr");
         dir.mkdirs();
-        File marker=new File(dir,"version-122");
+        File sessionMarker=new File(dir,"venv-1281");
+        if(!sessionMarker.isFile() || !new File(dir,"venv-session").isFile()){
+            update(dir,assets,"venv-session","venv-session",0600);
+            update(usr,assets,"ubuntu","bin/ubuntu",0700);
+            sessionMarker.createNewFile();
+        }
+        File marker=new File(dir,"version-126");
         if(!marker.exists() || !new File(dir,"dev-tools").isFile() || !new File(dir,"python-env").isFile() || !new File(usr,"etc/profile.d/ivory-scripts.sh").isFile() || !new File(dir,"resolve").canExecute() || !new File(dir,"proot").canExecute() || !new File(dir,"loader").canExecute()
                 || !new File(usr,"bin/ubuntu").canExecute()){
             update(dir,assets,"dev-tools","dev-tools",0600);

@@ -67,7 +67,19 @@ python_ready(){
         [[ -x "$root$venv/bin/$cmd" ]] || return 1
     done
 }
+select_saved_python(){
+    local saved file="$root/root/.ivory37-venv"
+    [[ -f $file && ! -L $file ]] || return 1
+    IFS= read -r saved < "$file" || return 1
+    [[ $saved =~ ^/(root|opt|home)/[[:alnum:]_./+\ -]+$ && /$saved/ != */../* ]] || return 1
+    [[ -f "$root$saved/pyvenv.cfg" ]] || return 1
+    # Ubuntu symlinks may resolve only inside the guest.
+    [[ -x "$root$saved/bin/python3" || -L "$root$saved/bin/python3" ]] || return 1
+    python_exe="$saved/bin/python3"
+    python_env=("VIRTUAL_ENV=$saved" "PATH=$saved/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin")
+}
 activate_python(){
+    if [[ ${1:-} != verify ]] && select_saved_python; then return 0; fi
     if [[ ${1:-} != verify && ! -x "$root/usr/bin/pip3" ]] && ! python_ready; then
         echo 'Python sin pip. Pulsa Instalar herramientas que faltan para completar la preparación.' >&2
         return 0
@@ -111,12 +123,12 @@ cached_hosts(){
         return
     fi
     stamp=$(stat -c %Y "$base/hosts" 2>/dev/null || echo 0)
-    age=$(( $(date +%s) - stamp ))
+    age=$(( ${EPOCHSECONDS:-$(date +%s)} - stamp ))
     if (( age < 0 || age >= 60 )); then refresh_hosts; fi
 }
 prepare(){
     exec 9>"$base/setup.lock"
-    flock -n 9 || { echo 'Ya se está preparando Ubuntu.'; return 1; }
+    flock -w 6 9 || { echo 'Ya se está preparando Ubuntu.'; return 1; }
     install_root
     case "$script_mode" in
         ''|--pip-check) cached_hosts;;
@@ -205,6 +217,9 @@ case "${1:-}" in
     echo 'Para volver a la terminal escribe exit.'
     printf '\033]2;ivory-ubuntu\007'
     trap "printf '\\033]2;ivory-bash\\007'" EXIT
+    if [[ -s "$base/venv-session" ]]; then
+        python_env+=("IVORY_INITIAL_ENV=${python_exe%/bin/python3}" "PROMPT_COMMAND=$(<"$base/venv-session")")
+    fi
     (boot /bin/bash --login -i)
     ;;
   *) echo 'Uso: ubuntu [--check | --update | --tools | --pip-check]' >&2; exit 2;;

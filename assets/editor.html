@@ -1,0 +1,25 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'unsafe-inline'; font-src 'self' file:">
+<style>
+@font-face{font-family:Jet;src:url(jetbrains-mono.woff2)}
+*{box-sizing:border-box}
+body{margin:0;height:100vh;display:flex;flex-direction:column;background:#101b30;color:#91fae1;font:14px sans-serif}
+header,nav,footer{display:flex;gap:6px;padding:6px;align-items:center;overflow:auto;flex-shrink:0}
+b{margin-right:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+button,select{background:#203554;color:white;border:1px solid #354763;border-radius:8px;min-height:38px;padding:7px 10px;white-space:nowrap}
+#save{background:#78f5db;color:#123}#code{background:#f4f8fc;color:#102031;min-height:0;flex:1}
+.cm-editor{height:100%}.cm-scroller{font:var(--size,14px)/1.55 Jet,monospace!important;overflow:auto}
+footer{justify-content:space-between;font-size:12px;padding:6px 10px}#pos{white-space:nowrap;color:#c1d5ed}
+#more{flex-wrap:wrap;max-height:34vh}#more[hidden]{display:none}
+#outline{min-width:0;max-width:100%}#msg{overflow-wrap:anywhere}
+</style>
+<header><b id="name"></b><button id="run">▶ Ejecutar</button><button id="save">Guardar</button><button id="tools" aria-label="Más opciones">•••</button></header>
+<nav><button id="undo">↶</button><button id="redo">↷</button><button id="search">Buscar</button><button id="complete">Completar</button><button id="recover">Recuperar</button><button id="history">Versiones</button></nav>
+<nav id="more" hidden>
+<select id="outline" aria-label="Símbolos"></select>
+<button id="line">Ir a línea</button><button id="lint">Problemas</button><button id="fold">Plegar</button><button id="unfold">Desplegar</button>
+<button id="comment">Comentar</button><button id="dup">Duplicar</button><button id="up">Subir línea</button><button id="down">Bajar línea</button>
+<button id="wrap">Ajustar líneas</button><button id="dark">Claro / oscuro</button><button id="smaller">A−</button><button id="larger">A+</button>
+<button id="indent">Sangrar</button><button id="outdent">Quitar sangría</button><button id="trim">Quitar espacios finales</button>
+</nav>
+<div id="code"></div><footer><span id="msg">Borrador automático</span><span id="pos"></span></footer><script src="editor.js"></script></html>
