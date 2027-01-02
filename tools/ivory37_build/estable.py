@@ -18,7 +18,9 @@ for item in release['assets']:
     if re.search('compatibilidad|unsigned|debug|preview',item['name'],re.I):continue
     if ext in links:raise ValueError('Más de un instalador de '+ext)
     links[ext]=url
-if set(links)!=set(formats):raise ValueError('Faltan instaladores. Se conserva la ficha anterior.')
+if set(links)!=set(formats):
+    print('::warning::Faltan instaladores de escritorio para '+tag+' ('+', '.join(sorted(set(formats)-set(links)))+'); se conserva la ficha anterior.')
+    raise SystemExit(0)
 panel='**[Última versión estable · '+tag+']('+base+'/releases/latest)**\n\n'+' · '.join('['+label+']('+links[ext]+')' for ext,label in formats.items())
 p=Path('README.md')
 text=p.read_text()
