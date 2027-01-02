@@ -1,6 +1,6 @@
 {
-  "release": "v1.22",
-  "file": "Termux-Ivory37-1.22.apk",
-  "sha256": "a051c91ad01a8533ff548bf6b222c1dbfc8f3561aca6380961561f074137e37a",
-  "notes": "La APK ARM64 1.22 conserva Bash y Ubuntu. Windows y Linux incluyen la consola BashKit con almacenamiento virtual."
+  "release": "v1.28.5",
+  "file": "Termux-Ivory37-1.28.5.apk",
+  "sha256": "1c4eeccd1e4b39bc8e0500545f66491f2c013eb2a940e9594099b0a1959b79af",
+  "notes": "La APK ARM64 1.28.5 unifica los iconos de instalación, inicio, terminal y modo fácil, con Bash y Ubuntu 24.04. Windows y Linux incluyen la consola BashKit con almacenamiento virtual."
 }
