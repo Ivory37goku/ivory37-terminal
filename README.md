@@ -6,14 +6,14 @@ Terminal para Android ARM64 con Bash y Ubuntu 24.04 LTS. También ofrece una edi
 
 ## Descargas
 
-**[APK Android ARM64 · 1.28.5](https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.28.5/Termux-Ivory37-1.28.5.apk)** — última edición para Android, con iconos unificados y modo fácil.
+**[APK · v1.28.5](https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.28.5/Termux-Ivory37-1.28.5.apk)** — última edición para Android, con iconos unificados y modo fácil.
 
 ### Escritorio y navegador
 
 <!-- inicio estable -->
-**[Versión de escritorio · v1.22.1](https://github.com/Ivory37goku/ivory37-terminal/releases/tag/v1.22.1)**
+**[Última versión estable · v1.28.5](https://github.com/Ivory37goku/ivory37-terminal/releases/latest)**
 
-[APK Android ARM64](https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.22.1/Termux-Ivory37-1.22.apk) · [EXE Windows x64](https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.22.1/ivory37-terminal-1.22.1-x64.exe) · [DEB](https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.22.1/ivory37-terminal-1.22.1-x64.deb) · [RPM](https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.22.1/ivory37-terminal-1.22.1-x64.rpm) · [AppImage](https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.22.1/ivory37-terminal-1.22.1-x64.AppImage)
+[APK](https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.28.5/Termux-Ivory37-1.28.5.apk) · [EXE](https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.28.5/ivory37-terminal-1.28.5-x64.exe) · [DEB](https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.28.5/ivory37-terminal-1.28.5-x64.deb) · [RPM](https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.28.5/ivory37-terminal-1.28.5-x64.rpm) · [AppImage](https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.28.5/ivory37-terminal-1.28.5-x64.AppImage)
 <!-- fin estable -->
 
 Las ediciones de escritorio siguen en la 1.22.1; la 1.28.5 es, por ahora, solo para Android.

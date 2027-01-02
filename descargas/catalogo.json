@@ -3,6 +3,38 @@
   "repository": "Ivory37goku/ivory37-terminal",
   "releases": [
     {
+      "tag_name": "v1.28.5",
+      "published_at": "2027-01-02T12:37:08Z",
+      "body": "Aplicaciones de escritorio con ventana propia, icono y recursos incluidos. No requieren abrir el navegador ni iniciar un servidor local.\n\nLa APK ARM64 1.28.5 unifica los iconos de instalación, inicio, terminal y modo fácil, con Bash y Ubuntu 24.04. Windows y Linux incluyen la consola BashKit con almacenamiento virtual.",
+      "assets": [
+        {
+          "name": "ivory37-terminal-1.28.5-x64.AppImage",
+          "browser_download_url": "https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.28.5/ivory37-terminal-1.28.5-x64.AppImage",
+          "state": "uploaded"
+        },
+        {
+          "name": "ivory37-terminal-1.28.5-x64.deb",
+          "browser_download_url": "https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.28.5/ivory37-terminal-1.28.5-x64.deb",
+          "state": "uploaded"
+        },
+        {
+          "name": "ivory37-terminal-1.28.5-x64.exe",
+          "browser_download_url": "https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.28.5/ivory37-terminal-1.28.5-x64.exe",
+          "state": "uploaded"
+        },
+        {
+          "name": "ivory37-terminal-1.28.5-x64.rpm",
+          "browser_download_url": "https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.28.5/ivory37-terminal-1.28.5-x64.rpm",
+          "state": "uploaded"
+        },
+        {
+          "name": "Termux-Ivory37-1.28.5.apk",
+          "browser_download_url": "https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.28.5/Termux-Ivory37-1.28.5.apk",
+          "state": "uploaded"
+        }
+      ]
+    },
+    {
       "tag_name": "v1.22.1",
       "published_at": "2026-12-14T17:14:39Z",
       "body": "Aplicaciones de escritorio con ventana propia, icono y recursos incluidos. No requieren abrir el navegador ni iniciar un servidor local.\n\nLa APK ARM64 1.22 conserva Bash y Ubuntu. Windows y Linux incluyen la consola BashKit con almacenamiento virtual.",
