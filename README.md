@@ -6,17 +6,11 @@ Terminal para Android ARM64 con Bash y Ubuntu 24.04 LTS. También ofrece una edi
 
 ## Descargas
 
-**[APK · v1.28.5](https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.28.5/Termux-Ivory37-1.28.5.apk)** — última edición para Android, con iconos unificados y modo fácil.
-
-### Escritorio y navegador
-
 <!-- inicio estable -->
 **[Última versión estable · v1.28.5](https://github.com/Ivory37goku/ivory37-terminal/releases/latest)**
 
 [APK](https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.28.5/Termux-Ivory37-1.28.5.apk) · [EXE](https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.28.5/ivory37-terminal-1.28.5-x64.exe) · [DEB](https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.28.5/ivory37-terminal-1.28.5-x64.deb) · [RPM](https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.28.5/ivory37-terminal-1.28.5-x64.rpm) · [AppImage](https://github.com/Ivory37goku/ivory37-terminal/releases/download/v1.28.5/ivory37-terminal-1.28.5-x64.AppImage)
 <!-- fin estable -->
-
-Las ediciones de escritorio siguen en la 1.22.1; la 1.28.5 es, por ahora, solo para Android.
 
 [Edición web](https://ivory37goku.github.io/ivory37-terminal/) · [Ficha de descargas en Creaciones](https://creaciones.widelemon6.chatgpt.site/?app=ivory37-terminal) · [SHA-256](descargas/SHA256SUMS)
 
